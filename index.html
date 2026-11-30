@@ -55,6 +55,7 @@
   .scene pre{white-space:pre-wrap;word-wrap:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;padding:12px 14px;max-height:260px;overflow:auto;color:#cfd3de}
   .copy{border:0;background:var(--acc);color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;font-size:.82rem;flex:none}
   .copy.done{background:var(--ok)}
+  .copy.was{background:#1f3a2a;color:#8ff0b5}
   #out:empty{display:none}
   .howto{font-size:.85rem;color:var(--mute)}
   .howto li{margin:4px 0 4px 18px}
@@ -221,7 +222,9 @@
   <div class="btns">
     <button class="btn sec" id="copyAll">📋 Copiar todos</button>
     <button class="btn sec" id="dlTxt">⬇️ Descargar .txt</button>
+    <button class="btn sec" id="newProj" style="grid-column:1/-1">🆕 Nuevo proyecto</button>
   </div>
+  <p class="hint" style="margin:-4px 0 12px">Tu proyecto se guarda solo en este dispositivo. Puedes salir a pegar el prompt y volver: todo seguirá aquí.</p>
   <div id="out"></div>
   <div class="card howto">
     <div class="step"><b>✓</b> Cómo usarlo en la IA de video</div>
@@ -338,9 +341,29 @@ function bindUpload(id){
   inp.addEventListener('change',()=>{
     const f = inp.files[0]; if(!f) return;
     const r = new FileReader();
-    r.onload = e => { img.src = e.target.result; img.hidden=false; box.classList.add('has'); };
+    r.onload = e => {
+      // reduz a foto para caber no armazenamento do navegador
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 480 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        const small = c.toDataURL('image/jpeg', 0.8);
+        setImg(id, small);
+        try{ localStorage.setItem('pe_img_'+id, small); }catch(err){}
+      };
+      im.src = e.target.result;
+    };
     r.readAsDataURL(f);
   });
+}
+function setImg(id, src){
+  const box = $(id), img = box.querySelector('img');
+  img.src = src; img.hidden = false; box.classList.add('has');
+}
+function loadImgs(){
+  ['upChar','upProd'].forEach(id=>{ try{ const v = localStorage.getItem('pe_img_'+id); if(v) setImg(id, v); }catch(e){} });
 }
 
 function updateCounter(){
@@ -387,6 +410,28 @@ async function generate(){
   if(!res || !res.ok || !body.escenas) return;
 
   LAST = body.escenas;
+  COPIED = [];
+  saveResult();
+  renderResults(true);
+}
+
+let COPIED = [];
+function saveResult(){
+  try{ localStorage.setItem('promptescena_result', JSON.stringify({ escenas:LAST, copied:COPIED, ts:Date.now() })); }catch(e){}
+}
+function loadResult(){
+  try{
+    const d = JSON.parse(localStorage.getItem('promptescena_result')||'null');
+    if(d && Array.isArray(d.escenas) && d.escenas.length){ LAST = d.escenas; COPIED = d.copied||[]; renderResults(false); }
+    // volta para o mesmo ponto da tela onde a pessoa estava
+    const y = +(localStorage.getItem('promptescena_scroll')||0);
+    if(y > 0) setTimeout(()=>window.scrollTo(0, y), 60);
+  }catch(e){}
+}
+function saveScroll(){ try{ localStorage.setItem('promptescena_scroll', String(Math.round(window.scrollY))); }catch(e){} }
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') saveScroll(); });
+window.addEventListener('pagehide', saveScroll);
+function renderResults(scroll){
   const out = $('out'); out.innerHTML='';
   LAST.forEach((s,i)=>{
     const d = document.createElement('div'); d.className='scene';
@@ -394,18 +439,41 @@ async function generate(){
       <div class="fala"><em>DIÁLOGO</em></div><pre></pre>`;
     d.querySelector('.fala').append(document.createTextNode(s.txt===null ? 'Animación sin diálogo' : s.txt));
     d.querySelector('pre').textContent = s.prompt;
-    d.querySelector('.copy').addEventListener('click',e=>copy(s.prompt,e.target));
+    const b = d.querySelector('.copy');
+    if(COPIED.includes(i)){ b.textContent='✓ Copiada'; b.classList.add('was'); }
+    b.addEventListener('click',e=>{
+      copy(s.prompt,e.target,'✓ Copiada');
+      if(!COPIED.includes(i)){ COPIED.push(i); saveResult(); }
+    });
     out.append(d);
   });
   $('resultWrap').style.display='block';
-  $('resultWrap').scrollIntoView({behavior:'smooth'});
+  if(scroll) $('resultWrap').scrollIntoView({behavior:'smooth'});
+}
+function newProject(){
+  if(!confirmNew()) return;
+  LAST = []; COPIED = [];
+  try{ localStorage.removeItem('promptescena_result'); localStorage.removeItem('pe_img_upChar'); localStorage.removeItem('pe_img_upProd'); }catch(e){}
+  $('script').value=''; $('prodName').value=''; save(); updateCounter();
+  ['upChar','upProd'].forEach(id=>{ const box=$(id), img=box.querySelector('img'); img.hidden=true; img.removeAttribute('src'); box.classList.remove('has'); box.querySelector('input').value=''; });
+  $('out').innerHTML=''; $('resultWrap').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+let newArmed = 0;
+function confirmNew(){
+  // confirmação com segundo toque (sem janela pop-up)
+  const b = $('newProj');
+  if(Date.now() - newArmed < 4000){ newArmed = 0; b.textContent='🆕 Nuevo proyecto'; return true; }
+  newArmed = Date.now(); b.textContent='Toca de nuevo para borrar todo';
+  setTimeout(()=>{ if(newArmed && Date.now()-newArmed>=4000){ b.textContent='🆕 Nuevo proyecto'; } }, 4100);
+  return false;
 }
 
 function allText(){
   return LAST.map((s,i)=>`===== ESCENA ${String(i+1).padStart(2,'0')} / ${String(LAST.length).padStart(2,'0')} =====\n\n${s.prompt}`).join('\n\n\n');
 }
-function copy(text,btn){
-  const done = ()=>{ const o=btn.textContent; btn.textContent='✓ Copiado'; btn.classList.add('done'); setTimeout(()=>{btn.textContent=o;btn.classList.remove('done')},1600); };
+function copy(text,btn,after){
+  const done = ()=>{ const o=after||btn.textContent; btn.textContent='✓ Copiado'; btn.classList.add('done'); setTimeout(()=>{btn.textContent=o;btn.classList.remove('done'); if(after) btn.classList.add('was');},1600); };
   if(navigator.clipboard && window.isSecureContext){
     navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done));
   } else fallback(text,done);
@@ -447,7 +515,8 @@ $('dlTxt').addEventListener('click',()=>{
   const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='prompts-por-escena.txt'; a.click();
   setTimeout(()=>URL.revokeObjectURL(a.href),1000);
 });
-load(); refreshFormat(); updateCounter();
+$('newProj').addEventListener('click',newProject);
+load(); refreshFormat(); updateCounter(); loadImgs(); loadResult();
 checkAccess();
 </script>
 </body>
