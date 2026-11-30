@@ -1,0 +1,614 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PromptEscena — Prompts de video con IA: UGC, POV, Podcast y Anuncios</title>
+<style>
+  :root{
+    --bg:#0e0f13; --card:#171920; --card2:#1f222b; --line:#2b2f3a;
+    --txt:#eef0f5; --mute:#9aa1b2; --acc:#ff3d6e; --acc2:#ffb13d; --ok:#33d17a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;padding:16px;max-width:860px;margin:0 auto}
+  header{text-align:center;padding:18px 0 22px}
+  header h1{font-size:1.6rem;letter-spacing:-.02em}
+  header h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{color:var(--mute);font-size:.92rem;margin-top:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .step{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:12px}
+  .step b{background:var(--acc);color:#fff;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;flex:none}
+  .seg{display:grid;gap:8px}
+  .seg.c2{grid-template-columns:1fr 1fr}
+  .seg.c4{grid-template-columns:1fr 1fr}
+  @media(min-width:620px){.seg.c4{grid-template-columns:repeat(4,1fr)}}
+  .opt{background:var(--card2);border:1.5px solid var(--line);border-radius:10px;padding:11px 8px;text-align:center;cursor:pointer;user-select:none;font-weight:600;font-size:.95rem}
+  .opt small{display:block;font-weight:400;color:var(--mute);font-size:.75rem;margin-top:2px}
+  .opt.on{border-color:var(--acc);background:#2a1620}
+  .uploads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .up{position:relative;background:var(--card2);border:1.5px dashed var(--line);border-radius:12px;aspect-ratio:9/12;display:grid;place-items:center;text-align:center;cursor:pointer;overflow:hidden;padding:8px}
+  .up img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .up .lbl{position:relative;z-index:1;font-size:.85rem;color:var(--mute)}
+  .up .tag{position:absolute;top:8px;left:8px;z-index:2;background:rgba(0,0,0,.7);padding:3px 8px;border-radius:20px;font-size:.72rem;font-weight:700}
+  .up.has .lbl{display:none}
+  .up input{display:none}
+  .up.hide{display:none}
+  label.f{display:block;font-size:.85rem;color:var(--mute);margin:12px 0 6px}
+  input[type=text],select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:1rem;font-family:inherit}
+  textarea{min-height:190px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:150px}
+  .check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:.92rem;cursor:pointer}
+  .check input{margin-top:3px;width:18px;height:18px;accent-color:var(--acc)}
+  .counter{font-size:.8rem;color:var(--mute);margin-top:6px;text-align:right}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-size:1.05rem;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--acc),#ff6a3d)}
+  .btn.sec{background:var(--card2);border:1px solid var(--line);font-size:.92rem;padding:11px;font-weight:600}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+  .hint{font-size:.82rem;color:var(--mute);margin-top:8px}
+  .warn{background:#2b2210;border:1px solid #5c4a1c;color:#ffd892;border-radius:10px;padding:10px;font-size:.85rem;margin-top:10px;display:none}
+  .scene{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+  .scene .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--card2);gap:8px}
+  .scene .hd strong{font-size:.95rem}
+  .scene .hd span{font-size:.75rem;color:var(--mute)}
+  .scene .fala{padding:12px 14px;border-bottom:1px solid var(--line);font-size:.92rem}
+  .scene .fala em{color:var(--acc2);font-style:normal;font-weight:700;font-size:.72rem;display:block;margin-bottom:3px;letter-spacing:.05em}
+  .scene pre{white-space:pre-wrap;word-wrap:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;padding:12px 14px;max-height:260px;overflow:auto;color:#cfd3de}
+  .copy{border:0;background:var(--acc);color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;font-size:.82rem;flex:none}
+  .copy.done{background:var(--ok)}
+  #out:empty{display:none}
+  .howto{font-size:.85rem;color:var(--mute)}
+  .howto li{margin:4px 0 4px 18px}
+  footer{text-align:center;color:var(--mute);font-size:.75rem;padding:20px 0}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Prompt<span>Escena</span></h1>
+  <p>Elige el formato, pega tu guion (o no) y recibe los prompts listos, escena por escena, para crear videos ultrarrealistas con IA.</p>
+</header>
+
+<!-- 1. PERSONAGEM -->
+<div class="card">
+  <div class="step"><b>1</b> Personaje</div>
+  <div class="seg c2" id="gender">
+    <div class="opt on" data-v="f">👩 Mujer</div>
+    <div class="opt" data-v="m">👨 Hombre</div>
+  </div>
+</div>
+
+<!-- 2. FORMATO -->
+<div class="card">
+  <div class="step"><b>2</b> Formato del video</div>
+  <div class="seg c4" id="format">
+    <div class="opt on" data-v="ugc">UGC<small>cortes dinámicos</small></div>
+    <div class="opt" data-v="pov">POV<small>primera persona</small></div>
+    <div class="opt" data-v="podcast">Podcast<small>cámara fija</small></div>
+    <div class="opt" data-v="ad">Anuncio<small>enfoque en el producto</small></div>
+  </div>
+
+  <div id="podcastOpts" style="display:none">
+    <div class="row">
+      <div>
+        <label class="f">Invitados (fuera de cámara)</label>
+        <select id="guests">
+          <option value="1">1 invitado</option>
+          <option value="2" selected>2 invitados</option>
+          <option value="3">3 invitados</option>
+        </select>
+      </div>
+      <div>
+        <label class="f">Posición de los invitados</label>
+        <select id="guestSide">
+          <option value="both" selected>A ambos lados</option>
+          <option value="left">A la izquierda</option>
+          <option value="right">A la derecha</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <label class="check" id="envWrap">
+    <input type="checkbox" id="keepEnv" checked>
+    <span>Mantener el ambiente de la foto del personaje (mismo cuarto, muebles, colores y luz)</span>
+  </label>
+</div>
+
+<!-- 3. IMAGENS -->
+<div class="card">
+  <div class="step"><b>3</b> Imágenes de referencia</div>
+  <div class="uploads">
+    <label class="up" id="upChar">
+      <span class="tag">Imagen 1</span>
+      <img alt="" hidden>
+      <span class="lbl">📷<br>Toca para subir la foto del <b>personaje</b></span>
+      <input type="file" accept="image/*">
+    </label>
+    <label class="up" id="upProd">
+      <span class="tag">Imagen 2</span>
+      <img alt="" hidden>
+      <span class="lbl">📦<br>Toca para subir la foto del <b>producto</b></span>
+      <input type="file" accept="image/*">
+    </label>
+  </div>
+  <p class="hint" id="imgHint">En la IA de video, sube las imágenes en este mismo orden: 1 = personaje, 2 = producto.</p>
+
+  <div class="row" id="prodFields">
+    <div>
+      <label class="f">Nombre del producto (opcional)</label>
+      <input type="text" id="prodName" placeholder="Ej.: hand grip ajustable 5–60 kg">
+    </div>
+  </div>
+</div>
+
+<!-- 4. ROTEIRO -->
+<div class="card">
+  <div class="step"><b>4</b> Guion <span style="font-weight:400;color:var(--mute);font-size:.85rem">(opcional)</span></div>
+  <div class="row">
+    <div>
+      <label class="f">Idioma del diálogo</label>
+      <select id="lang">
+        <option value="es419" selected>Español neutro (Latinoamérica)</option>
+        <option value="esMX">Español (México)</option>
+        <option value="esCO">Español (Colombia)</option>
+        <option value="esAR">Español (Argentina)</option>
+        <option value="esCL">Español (Chile)</option>
+        <option value="esES">Español (España)</option>
+        <option value="en">English (US)</option>
+      </select>
+    </div>
+    <div>
+      <label class="f">Máx. de caracteres por escena</label>
+      <select id="maxChars">
+        <option value="150">150</option>
+        <option value="180">180</option>
+        <option value="220" selected>220</option>
+      </select>
+    </div>
+  </div>
+  <label class="f">Pega el guion completo (solo el diálogo, sin subtítulos). Déjalo vacío para una animación sin diálogo.</label>
+  <textarea id="script" placeholder="Chicos, tenía que mostrarles esto..."></textarea>
+  <div class="counter" id="counter">0 caracteres · 0 escenas</div>
+  <div id="silentOpts">
+    <label class="f">Sin guion: ¿cuántas escenas de animación generar?</label>
+    <select id="silentScenes">
+      <option value="1">1 escena</option><option value="2">2 escenas</option><option value="3" selected>3 escenas</option>
+      <option value="4">4 escenas</option><option value="5">5 escenas</option><option value="6">6 escenas</option>
+    </select>
+  </div>
+  <div class="warn" id="warn"></div>
+  <div style="margin-top:14px"><button class="btn" id="go">⚡ Generar prompts por escena</button></div>
+</div>
+
+<!-- RESULTADO -->
+<div id="resultWrap" style="display:none">
+  <div class="btns">
+    <button class="btn sec" id="copyAll">📋 Copiar todos</button>
+    <button class="btn sec" id="dlTxt">⬇️ Descargar .txt</button>
+  </div>
+  <div id="out"></div>
+  <div class="card howto">
+    <div class="step"><b>✓</b> Cómo usarlo en la IA de video</div>
+    <ol>
+      <li>Abre la IA de video que usas (Veo, Kling, Sora, Hailuo, etc.).</li>
+      <li>Sube la imagen 1 (personaje) y, si aplica, la imagen 2 (producto).</li>
+      <li>Pega el prompt de la Escena 01 y genera. Repite con cada escena usando las mismas imágenes.</li>
+      <li>Une los clips en orden en CapCut o en el editor que prefieras.</li>
+    </ol>
+  </div>
+</div>
+
+<footer>PromptEscena · funciona sin internet, directo en tu navegador</footer>
+
+<script>
+/* ================== ESTADO ================== */
+const S = { gender:'f', format:'ugc' };
+const $ = id => document.getElementById(id);
+
+/* ================== DICIONÁRIOS ================== */
+const G = {
+  f:{W:'woman',P:'She',p:'she',pos:'her',obj:'her',Pos:'Her'},
+  m:{W:'man',P:'He',p:'he',pos:'his',obj:'him',Pos:'His'}
+};
+const LANG = {
+  pt:{name:'Brazilian Portuguese (pt-BR) with a natural Brazilian accent',people:'Brazilian',place:'a believable Brazilian middle-class home'},
+  es419:{name:'neutral Latin American Spanish (es-419)',people:'Latin American',place:'a believable Latin American middle-class home'},
+  esMX:{name:'Mexican Spanish (es-MX) with a natural Mexican accent',people:'Mexican',place:'a believable Mexican middle-class home'},
+  esCO:{name:'Colombian Spanish (es-CO) with a natural Colombian accent',people:'Colombian',place:'a believable Colombian middle-class home'},
+  esAR:{name:'Argentinian Spanish (es-AR) with a natural Rioplatense accent',people:'Argentinian',place:'a believable Argentinian middle-class home'},
+  esCL:{name:'Chilean Spanish (es-CL) with a natural Chilean accent',people:'Chilean',place:'a believable Chilean middle-class home'},
+  esES:{name:'Castilian Spanish from Spain (es-ES) with a natural Spanish accent',people:'Spanish',place:'a believable middle-class home in Spain'},
+  en:{name:'American English (en-US)',people:'American',place:'a believable American middle-class home'}
+};
+const FMT = {
+  ugc:{label:'UGC-style social media',needsProduct:true},
+  pov:{label:'first-person POV social media',needsProduct:true},
+  podcast:{label:'podcast',needsProduct:false},
+  ad:{label:'product advertisement',needsProduct:true}
+};
+
+/* Bibliotecas de takes — o sistema alterna entre elas para cada cena ficar diferente */
+const LIB = {
+  ugc:{
+    open:'Tight face close-up as {p} says the opening line straight to the smartphone camera, strong hook energy.',
+    close:'Final frontal medium shot, {p} holds the product naturally next to {pos} face and finishes the line looking at the camera.',
+    pool:[
+      'Medium shot of {obj} speaking directly to the smartphone camera.',
+      'Close-up of {obj} bringing the product closer to the camera.',
+      'Detailed close-up of the product itself, slow handheld movement revealing its details.',
+      'Close-up of {pos} hands naturally using the product.',
+      'Side-angle medium shot while {p} keeps explaining.',
+      'Over-the-shoulder shot as {p} starts using the product.',
+      'Close-up reaction shot showing genuine satisfaction.',
+      'Slightly wider shot where {p} picks the product up from a table.',
+      'Handheld selfie-style close-up, casual and spontaneous.'
+    ],
+    silent:{
+      open:'Close-up of {obj} looking at the smartphone camera with a curious, excited expression, then revealing the product.',
+      close:'Final frontal medium shot, {p} holds the product next to {pos} face and smiles at the camera.',
+      pool:[
+        'Detailed close-up of the product itself, slow handheld movement revealing its details.',
+        'Close-up of {pos} hands naturally using the product.',
+        'Side-angle medium shot of {obj} using the product with a satisfied expression.',
+        'Over-the-shoulder shot as {p} starts using the product.',
+        'Close-up reaction shot showing genuine satisfaction.',
+        'Slightly wider shot where {p} picks the product up from a table.',
+        'Handheld selfie-style close-up, {p} smiles while showing the product.'
+      ]
+    }
+  },
+  pov:{
+    open:'Selfie-camera close-up hook: {p} says the opening line looking into the lens, then the camera flips to first-person view.',
+    close:'Final first-person shot holding the product toward the camera, then a quick selfie flip as {p} finishes the line smiling.',
+    pool:[
+      'First-person POV: {pos} hands enter the frame holding the product, as if the viewer sees through {pos} eyes.',
+      'POV shot looking down at the product on a table as {pos} hand reaches for it.',
+      'POV close-up of {pos} hands using the product step by step.',
+      'Quick flip to the selfie camera: close-up of {pos} face speaking with exact lip sync.',
+      'POV shot slowly turning the product in {pos} hands to show its sides and details.',
+      'POV shot showing the result right after using the product.',
+      'POV walking shot carrying the product through the room.'
+    ],
+    silent:{
+      open:'First-person POV: {pos} hands reach for the product on a table and pick it up.',
+      close:'Final first-person shot holding the product toward the camera, then a quick selfie flip where {p} smiles.',
+      pool:[
+        'POV close-up of {pos} hands using the product step by step.',
+        'POV shot slowly turning the product in {pos} hands to show its sides and details.',
+        'Quick flip to the selfie camera: {p} smiles with a satisfied expression.',
+        'POV shot showing the result right after using the product.',
+        'POV walking shot carrying the product through the room.'
+      ]
+    }
+  },
+  ad:{
+    open:'Strong hook: close-up of {obj} holding the product near {pos} face while saying the opening line.',
+    close:'Final shot: {p} holds the product facing the camera with the label clearly visible as {p} finishes the line.',
+    pool:[
+      'Product hero shot resting on a surface inside the same environment, natural light and real shadows.',
+      '{P} picks up the product and presents it to the camera.',
+      'Macro close-up of the product texture, label and details.',
+      'Close-up of {pos} hands demonstrating the main function of the product.',
+      'Medium shot of {obj} using the product in the same room.',
+      'Side angle showing the real size of the product in {pos} hands.',
+      'Close-up reaction showing the result.',
+      'Slow handheld orbit around the product on the surface.'
+    ],
+    silent:{
+      open:'Product hero shot inside the same environment, then {p} enters the frame and picks it up.',
+      close:'Final shot: {p} holds the product facing the camera with the label clearly visible and smiles.',
+      pool:[
+        'Macro close-up of the product texture, label and details.',
+        'Close-up of {pos} hands demonstrating the main function of the product.',
+        'Medium shot of {obj} using the product in the same room.',
+        'Side angle showing the real size of the product in {pos} hands.',
+        'Close-up reaction showing the result.',
+        'Slow handheld orbit around the product on the surface.',
+        '{P} picks up the product and presents it to the camera.'
+      ]
+    }
+  },
+  podcast:{
+    open:'{P} starts looking directly into the camera, opening the line naturally.',
+    close:'{P} ends looking at the camera with a calm, confident expression and a slight smile.',
+    pool:[], // montado conforme os convidados
+    silent:{
+      open:'{P} sits naturally, looking at the camera with a calm, attentive expression.',
+      close:'{P} ends looking at the camera with a calm, confident expression and a slight smile.',
+      pool:[]
+    }
+  }
+};
+
+function podcastPool(side, guests, silent){
+  const g = guests>1 ? 'one of the off-screen guests' : 'the off-screen guest';
+  const act = silent ? 'as if listening to them' : 'as if talking to them';
+  const L = `{P} turns {pos} head slightly to the left, looking at ${g} ${act}, then returns to the camera.`;
+  const R = `{P} turns {pos} head slightly to the right, looking at ${g} ${act}, then returns to the camera.`;
+  const base = [
+    silent ? '{P} looks directly into the camera with a relaxed expression.' : '{P} looks directly into the camera while speaking.',
+    silent ? 'Small natural nod, as if agreeing with a guest.' : 'Small natural nod, as if briefly listening to a guest, then continues speaking.',
+    'Subtle hand gesture to emphasize a point, hands staying inside the original frame.',
+    silent ? 'Brief natural smile and a relaxed breath.' : 'Brief relaxed pause with a natural smile, then continues talking to the camera.',
+    'Leans very slightly toward the microphone (only if a microphone exists in the reference image).'
+  ];
+  if(side==='left') return [L, base[0], base[1], L, base[2], base[3], base[4]];
+  if(side==='right') return [R, base[0], base[1], R, base[2], base[3], base[4]];
+  return [L, base[0], R, base[1], base[2], L, base[3], R, base[4]];
+}
+
+const fill = (s,g) => s.replace(/\{(\w+)\}/g,(m,k)=> g[k]!==undefined ? g[k] : m);
+
+/* ================== QUEBRA DO ROTEIRO ================== */
+function splitScript(text, max){
+  text = text.replace(/\s+/g,' ').trim();
+  if(!text) return [];
+  const sentences = (text.match(/[^.!?…]+[.!?…]+["”')]*|[^.!?…]+$/g) || [text]).map(s=>s.trim()).filter(Boolean);
+  const pieces = [];
+  for(const s of sentences){
+    if(s.length <= max){ pieces.push(s); continue; }
+    // frase longa: quebra em vírgulas/ponto e vírgula, depois por palavras
+    const parts = s.split(/(?<=[,;:])\s+/);
+    let cur = '';
+    for(const part of parts){
+      if(part.length > max){
+        if(cur){ pieces.push(cur); cur=''; }
+        let w = '';
+        for(const word of part.split(' ')){
+          const cand = w ? w+' '+word : word;
+          if(cand.length > max){ if(w) pieces.push(w); w = word; } else w = cand;
+        }
+        cur = w;
+        continue;
+      }
+      const cand = cur ? cur+' '+part : part;
+      if(cand.length > max){ pieces.push(cur); cur = part; } else cur = cand;
+    }
+    if(cur) pieces.push(cur);
+  }
+  // junta pedaços em blocos até o limite, sem cortar frase
+  const blocks = []; let b = '';
+  for(const p of pieces){
+    const cand = b ? b+' '+p : p;
+    if(cand.length > max){ if(b) blocks.push(b); b = p; } else b = cand;
+  }
+  if(b) blocks.push(b);
+  return blocks;
+}
+
+/* ================== ESCOLHA DOS TAKES ================== */
+function takesCount(len, fmt){
+  if(len===null) return fmt==='podcast' ? 3 : 4;
+  if(fmt==='podcast') return len<=90 ? 2 : 3;
+  if(len<=80) return 2;
+  if(len<=150) return 3;
+  return 4;
+}
+
+function buildTakes(fmt, blocks, g, pool, silent){
+  const lib = silent ? LIB[fmt].silent : LIB[fmt];
+  let cursor = 0;
+  const all = [];
+  blocks.forEach((txt,i)=>{
+    const k = takesCount(txt===null ? null : txt.length, fmt);
+    const first = i===0, last = i===blocks.length-1;
+    const list = [];
+    if(first) list.push(lib.open);
+    let slots = k - list.length - (last?1:0);
+    while(slots-- > 0){ list.push(pool[cursor % pool.length]); cursor++; }
+    if(last) list.push(lib.close);
+    all.push(list.map(t=>fill(t,g)));
+  });
+  return all;
+}
+
+/* ================== MONTAGEM DO PROMPT ================== */
+function buildPrompt(o){
+  const {fmt,g,L,txt,i,n,takes,keepEnv,prodName,guests} = o;
+  const hasProd = FMT[fmt].needsProduct;
+  const out = [];
+  const total = n>1 ? `This is clip ${i+1} of ${n} of the same video. Keep perfect continuity with the other clips: same person, same outfit, same hairstyle, same environment and same lighting.` : '';
+
+  out.push(fmt==='podcast'
+    ? 'Create a highly photorealistic podcast video clip, in the same aspect ratio as the reference image, using the uploaded reference image.'
+    : `Create a highly photorealistic vertical 9:16 ${FMT[fmt].label} video clip using the uploaded reference image${hasProd?'s':''}.`);
+  if(total) out.push(total);
+
+  // Personagem
+  out.push('');
+  out.push(`CHARACTER REFERENCE (image 1): The uploaded ${g.W} image is the exact identity reference. Preserve ${g.pos} face, age, hair, skin tone, body proportions, clothing and recognizable features in every shot. Do not change ${g.pos} identity at any moment.`);
+
+  // Produto
+  if(hasProd){
+    out.push('');
+    out.push(`PRODUCT REFERENCE (image 2): The uploaded product image is the exact product reference${prodName?` (product: ${prodName})`:''}. Preserve the exact design, shape, proportions, colors, materials, branding, labels and packaging. Do not redesign, simplify, distort, replace or hallucinate the product. The product must interact physically correctly with ${g.pos} hands: no floating objects, no warped fingers, no changing labels, correct real-world size.`);
+  }
+
+  // Ambiente
+  out.push('');
+  if(fmt==='podcast'){
+    out.push(`SET AND FRAMING: Keep the exact podcast set, background, lighting, camera distance, framing and camera angle shown in the reference image. The image must look identical to the reference from the first to the last frame, only with ${g.obj} moving naturally.`);
+  } else if(keepEnv || fmt==='ad'){
+    out.push(`ENVIRONMENT: Keep the exact environment shown in the character reference image: same room, furniture, walls, decor, colors and lighting. Do not move ${g.obj} to a different location and do not redesign the background.${fmt==='ad'?' The product must look naturally integrated into this same environment, with correct scale, shadows and reflections.':''}`);
+  } else {
+    out.push(`ENVIRONMENT: Place ${g.obj} inside ${L.place}, lived-in, clean and natural, not a studio, showroom or luxury apartment.`);
+  }
+
+  // Fala
+  out.push('');
+  if(txt===null){
+    out.push(`AUDIO: No dialogue. ${g.P} does not speak at any moment; natural relaxed facial expressions, natural blinking and breathing. Natural ambient room sound only, no voice-over.`);
+  } else {
+  out.push(`LANGUAGE AND LIP SYNC: ${g.P} speaks exclusively in ${L.name}. Use extremely accurate lip synchronization, every mouth movement matching the spoken words. Natural blinking, breathing, small head movements and natural pauses.`);
+  if(fmt==='podcast'){
+    out.push(`Tone: calm, confident and conversational, like a podcast host talking with ${guests>1?guests+' guests':'a guest'} sitting off-screen.`);
+  } else {
+    out.push(`${g.P} must sound like a real ${L.people} creator talking to followers, not like an actor reading an advertisement.`);
+  }
+  if(fmt==='pov' && txt!==null){
+    out.push(`When ${g.pos} face is not visible, the dialogue continues as natural voice-over in the same voice. Whenever ${g.pos} face is visible, lip sync must be exact.`);
+  }
+
+  out.push('');
+  out.push('DIALOGUE (say exactly this, do not add or remove words):');
+  out.push(`"${txt}"`);
+  }
+
+  // Takes
+  out.push('');
+  if(fmt==='podcast'){
+    out.push(`MOVEMENTS (${takes.length}) inside one single continuous shot:`);
+  } else {
+    out.push(`TAKES (${takes.length} different shots):`);
+  }
+  takes.forEach((t,k)=> out.push(`${String(k+1).padStart(2,'0')} ${t}`));
+
+  // Câmera
+  out.push('');
+  if(fmt==='podcast'){
+    out.push('CAMERA: Single continuous shot with the camera completely locked off. No cuts, no zoom, no camera movement and no change of angle. Only the subtle natural human movements listed above.');
+  } else if(fmt==='pov'){
+    out.push('CAMERA: Most shots from first-person perspective at eye level, handheld, with natural movement and realistic smartphone optics. Quick natural cuts between takes.');
+  } else {
+    out.push(`CAMERA: Realistic smartphone-camera optics, subtle handheld movement, natural autofocus changes and real-life framing imperfections. Quick natural social-media-style cuts between takes. Do not make the clip one continuous static shot.${fmt==='ad'?' The product is always sharp and clearly visible when on screen.':''}`);
+  }
+
+  // Restrições
+  out.push('');
+  const r = ['No subtitles.','No on-screen text.','No added graphics.','No social media interface.','No watermark.','No background music.','No extra people on screen.',`Do not change ${g.pos} identity.`];
+  if(hasProd) r.push('Do not change the product.');
+  if(fmt==='podcast') r.push('Guests stay off-screen and are never shown.','Do not change the framing or camera angle.');
+  out.push('RESTRICTIONS: '+r.join(' '));
+  out.push('');
+  out.push(`The final result must look like real footage recorded by a real ${L.people} ${g.W}, indistinguishable from authentic content.`);
+  return out.join('\n');
+}
+
+/* ================== UI ================== */
+function segment(id,key,cb){
+  $(id).querySelectorAll('.opt').forEach(el=>{
+    el.addEventListener('click',()=>{
+      $(id).querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));
+      el.classList.add('on'); S[key]=el.dataset.v; cb&&cb(); save();
+    });
+  });
+}
+function setSeg(id,v){ $(id).querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x.dataset.v===v)); }
+
+function refreshFormat(){
+  const f = S.format;
+  $('podcastOpts').style.display = f==='podcast' ? 'block':'none';
+  $('envWrap').style.display = (f==='podcast'||f==='ad') ? 'none':'flex';
+  const needs = FMT[f].needsProduct;
+  $('upProd').classList.toggle('hide',!needs);
+  $('prodFields').style.display = needs ? 'flex':'none';
+  $('imgHint').textContent = needs
+    ? 'En la IA de video, sube las imágenes en este mismo orden: 1 = personaje, 2 = producto.'
+    : 'En el podcast solo se usa la foto del personaje. Se mantendrán su encuadre y su ángulo.';
+  document.querySelector('.uploads').style.gridTemplateColumns = needs ? '1fr 1fr' : '1fr';
+}
+
+function bindUpload(id){
+  const box = $(id), inp = box.querySelector('input'), img = box.querySelector('img');
+  inp.addEventListener('change',()=>{
+    const f = inp.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = e => { img.src = e.target.result; img.hidden=false; box.classList.add('has'); };
+    r.readAsDataURL(f);
+  });
+}
+
+function updateCounter(){
+  const t = $('script').value;
+  const n = splitScript(t, +$('maxChars').value).length;
+  $('silentOpts').style.display = n ? 'none' : 'block';
+  $('counter').textContent = n
+    ? `${t.replace(/\s+/g,' ').trim().length} caracteres · ${n} escena${n===1?'':'s'}`
+    : 'Sin guion: se generará una animación sin diálogo';
+}
+
+let LAST = [];
+function generate(){
+  const warn = $('warn'); warn.style.display='none';
+  const txt = $('script').value;
+  let blocks = splitScript(txt, +$('maxChars').value);
+  const silent = !blocks.length;
+  if(silent) blocks = Array(+$('silentScenes').value).fill(null);
+  const msgs = [];
+  if(!$('upChar').classList.contains('has')) msgs.push('Consejo: sube la foto del personaje para revisar la referencia (el prompt funciona igual).');
+  if(FMT[S.format].needsProduct && !$('upProd').classList.contains('has')) msgs.push('Consejo: sube la foto del producto para revisar la referencia.');
+  if(msgs.length){ warn.innerHTML = msgs.join('<br>'); warn.style.display='block'; }
+  const g = G[S.gender], L = LANG[$('lang').value] || LANG.es419;
+  const guests = +$('guests').value;
+  const pool = S.format==='podcast' ? podcastPool($('guestSide').value, guests, silent) : (silent ? LIB[S.format].silent.pool : LIB[S.format].pool);
+  const takes = buildTakes(S.format, blocks, g, pool, silent);
+
+  LAST = blocks.map((b,i)=>({
+    txt:b,
+    prompt: buildPrompt({fmt:S.format,g,L,txt:b,i,n:blocks.length,takes:takes[i],keepEnv:$('keepEnv').checked,prodName:$('prodName').value.trim(),guests})
+  }));
+
+  const out = $('out'); out.innerHTML='';
+  LAST.forEach((s,i)=>{
+    const d = document.createElement('div'); d.className='scene';
+    d.innerHTML = `<div class="hd"><div><strong>Escena ${String(i+1).padStart(2,'0')} / ${String(LAST.length).padStart(2,'0')}</strong><br><span>${s.txt===null ? 'sin diálogo' : s.txt.length+' caracteres'} · ${takes[i].length} takes</span></div><button class="copy">Copiar</button></div>
+      <div class="fala"><em>DIÁLOGO</em></div><pre></pre>`;
+    d.querySelector('.fala').append(document.createTextNode(s.txt===null ? 'Animación sin diálogo' : s.txt));
+    d.querySelector('pre').textContent = s.prompt;
+    d.querySelector('.copy').addEventListener('click',e=>copy(s.prompt,e.target));
+    out.append(d);
+  });
+  $('resultWrap').style.display='block';
+  $('resultWrap').scrollIntoView({behavior:'smooth'});
+}
+
+function allText(){
+  return LAST.map((s,i)=>`===== ESCENA ${String(i+1).padStart(2,'0')} / ${String(LAST.length).padStart(2,'0')} =====\n\n${s.prompt}`).join('\n\n\n');
+}
+function copy(text,btn){
+  const done = ()=>{ const o=btn.textContent; btn.textContent='✓ Copiado'; btn.classList.add('done'); setTimeout(()=>{btn.textContent=o;btn.classList.remove('done')},1600); };
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done));
+  } else fallback(text,done);
+}
+function fallback(text,done){
+  const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.append(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); done();
+}
+
+/* salvar configurações e roteiro no navegador */
+function save(){
+  try{ localStorage.setItem('promptescena_state',JSON.stringify({
+    gender:S.gender,format:S.format,lang:$('lang').value,max:$('maxChars').value,script:$('script').value,
+    prod:$('prodName').value,env:$('keepEnv').checked,guests:$('guests').value,side:$('guestSide').value,scenes:$('silentScenes').value
+  })); }catch(e){}
+}
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem('promptescena_state')||'null'); if(!d) return;
+    S.gender=d.gender||'f'; S.format=FMT[d.format] ? d.format : (d.format==='shop' ? 'ad' : 'ugc');
+    setSeg('gender',S.gender); setSeg('format',S.format);
+    $('lang').value=(LANG[d.lang] && d.lang!=='pt') ? d.lang : 'es419'; $('maxChars').value=d.max||'220'; $('script').value=d.script||'';
+    $('prodName').value=d.prod||''; $('keepEnv').checked=d.env!==false;
+    $('guests').value=d.guests||'2'; $('guestSide').value=d.side||'both'; $('silentScenes').value=d.scenes||'3';
+  }catch(e){}
+}
+
+segment('gender','gender');
+segment('format','format',refreshFormat);
+bindUpload('upChar'); bindUpload('upProd');
+['script','maxChars','lang','prodName','keepEnv','guests','guestSide','silentScenes'].forEach(id=>{
+  $(id).addEventListener('input',()=>{updateCounter();save();});
+  $(id).addEventListener('change',()=>{updateCounter();save();});
+});
+$('go').addEventListener('click',generate);
+$('copyAll').addEventListener('click',e=>copy(allText(),e.target));
+$('dlTxt').addEventListener('click',()=>{
+  const blob=new Blob([allText()],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='prompts-por-escena.txt'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+load(); refreshFormat(); updateCounter();
+</script>
+</body>
+</html>
