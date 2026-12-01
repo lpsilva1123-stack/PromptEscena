@@ -1,523 +1,801 @@
 <!DOCTYPE html>
 <html lang="es">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>PromptEscena — Prompts de video con IA: UGC, POV, Podcast y Anuncios</title>
-<style>
-  :root{
-    --bg:#0e0f13; --card:#171920; --card2:#1f222b; --line:#2b2f3a;
-    --txt:#eef0f5; --mute:#9aa1b2; --acc:#ff3d6e; --acc2:#ffb13d; --ok:#33d17a;
-  }
-  *{box-sizing:border-box;margin:0;padding:0}
-  body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;padding:16px;max-width:860px;margin:0 auto}
-  header{text-align:center;padding:18px 0 22px}
-  header h1{font-size:1.6rem;letter-spacing:-.02em}
-  header h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
-  header p{color:var(--mute);font-size:.92rem;margin-top:6px}
-  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
-  .step{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:12px}
-  .step b{background:var(--acc);color:#fff;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;flex:none}
-  .seg{display:grid;gap:8px}
-  .seg.c2{grid-template-columns:1fr 1fr}
-  .seg.c4{grid-template-columns:1fr 1fr}
-  @media(min-width:620px){.seg.c4{grid-template-columns:repeat(4,1fr)}}
-  .opt{background:var(--card2);border:1.5px solid var(--line);border-radius:10px;padding:11px 8px;text-align:center;cursor:pointer;user-select:none;font-weight:600;font-size:.95rem}
-  .opt small{display:block;font-weight:400;color:var(--mute);font-size:.75rem;margin-top:2px}
-  .opt.on{border-color:var(--acc);background:#2a1620}
-  .uploads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
-  .up{position:relative;background:var(--card2);border:1.5px dashed var(--line);border-radius:12px;aspect-ratio:9/12;display:grid;place-items:center;text-align:center;cursor:pointer;overflow:hidden;padding:8px}
-  .up img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-  .up .lbl{position:relative;z-index:1;font-size:.85rem;color:var(--mute)}
-  .up .tag{position:absolute;top:8px;left:8px;z-index:2;background:rgba(0,0,0,.7);padding:3px 8px;border-radius:20px;font-size:.72rem;font-weight:700}
-  .up.has .lbl{display:none}
-  .up input{display:none}
-  .up.hide{display:none}
-  label.f{display:block;font-size:.85rem;color:var(--mute);margin:12px 0 6px}
-  input[type=text],select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:1rem;font-family:inherit}
-  textarea{min-height:190px;resize:vertical}
-  .row{display:flex;gap:10px;flex-wrap:wrap}
-  .row>div{flex:1;min-width:150px}
-  .check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:.92rem;cursor:pointer}
-  .check input{margin-top:3px;width:18px;height:18px;accent-color:var(--acc)}
-  .counter{font-size:.8rem;color:var(--mute);margin-top:6px;text-align:right}
-  .btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-size:1.05rem;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--acc),#ff6a3d)}
-  .btn.sec{background:var(--card2);border:1px solid var(--line);font-size:.92rem;padding:11px;font-weight:600}
-  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
-  .hint{font-size:.82rem;color:var(--mute);margin-top:8px}
-  .warn{background:#2b2210;border:1px solid #5c4a1c;color:#ffd892;border-radius:10px;padding:10px;font-size:.85rem;margin-top:10px;display:none}
-  .scene{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
-  .scene .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--card2);gap:8px}
-  .scene .hd strong{font-size:.95rem}
-  .scene .hd span{font-size:.75rem;color:var(--mute)}
-  .scene .fala{padding:12px 14px;border-bottom:1px solid var(--line);font-size:.92rem}
-  .scene .fala em{color:var(--acc2);font-style:normal;font-weight:700;font-size:.72rem;display:block;margin-bottom:3px;letter-spacing:.05em}
-  .scene pre{white-space:pre-wrap;word-wrap:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;padding:12px 14px;max-height:260px;overflow:auto;color:#cfd3de}
-  .copy{border:0;background:var(--acc);color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;font-size:.82rem;flex:none}
-  .copy.done{background:var(--ok)}
-  .copy.was{background:#1f3a2a;color:#8ff0b5}
-  #out:empty{display:none}
-  .howto{font-size:.85rem;color:var(--mute)}
-  .howto li{margin:4px 0 4px 18px}
-  footer{text-align:center;color:var(--mute);font-size:.75rem;padding:20px 0}
-  .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
-  .gate .card{width:100%;max-width:420px}
-  .gate h2{font-size:1.3rem;margin-bottom:6px}
-  .gate p{color:var(--mute);font-size:.9rem;margin-bottom:12px}
-  .gate .msg{font-size:.88rem;margin-top:10px;min-height:1.2em}
-  .gate .msg.err{color:#ff8a8a}.gate .msg.ok{color:var(--ok)}
-  .gate a{color:var(--acc2)}
-  .userbar{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--mute);margin-bottom:12px;gap:8px}
-  .userbar button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:.78rem}
-  .hidden{display:none!important}
-</style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#101014">
+  <meta name="description" content="Convierte tu guion en prompts listos, escena por escena, para crear videos ultrarrealistas con IA. Sin grabarte, sin cámara y sin escribir prompts desde cero.">
+  <meta name="keywords" content="PromptEscena, videos con IA, prompts para video, Veo, Flow, Kling, Sora, Hailuo, UGC, anuncios">
+  <meta property="og:type" content="website">
+  <meta property="og:locale" content="es_419">
+  <meta property="og:title" content="PromptEscena — Crea videos de anuncios con IA sin grabarte">
+  <meta property="og:description" content="Sube una foto, pega tu guion y obtén prompts listos para generar tus videos con IA, escena por escena.">
+  <meta property="og:image" content="img/og-promptescena.jpg">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="PromptEscena — Videos de anuncios con IA">
+  <meta name="twitter:description" content="De tu guion a escenas listas para generar videos con IA.">
+  <meta name="twitter:image" content="img/og-promptescena.jpg">
+  <title>PromptEscena — Crea videos de anuncios con IA sin grabarte</title>
+
+  <!-- META PIXEL: pega aquí el código oficial de tu píxel de Meta. -->
+  <!-- TIKTOK PIXEL: pega aquí el código oficial de tu píxel de TikTok. -->
+
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101014;
+      --bg-soft: #17171e;
+      --panel: #1b1b23;
+      --panel-2: #22222c;
+      --text: #f7f5f7;
+      --muted: #aaa7b2;
+      --line: rgba(255,255,255,.09);
+      --pink: #ff3d6e;
+      --orange: #ffb13d;
+      --gradient: linear-gradient(110deg, var(--pink), var(--orange));
+      --radius: 22px;
+      --shadow: 0 18px 50px rgba(0,0,0,.28);
+      --max: 1160px;
+    }
+
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-behavior: smooth; scroll-padding-top: 90px; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      line-height: 1.55;
+      -webkit-font-smoothing: antialiased;
+      text-rendering: optimizeLegibility;
+    }
+    img, video { display: block; max-width: 100%; }
+    a { color: inherit; text-decoration: none; }
+    button { font: inherit; }
+    .container { width: min(var(--max), calc(100% - 40px)); margin-inline: auto; }
+    .section { padding: 82px 0; }
+    .section--soft { background: var(--bg-soft); }
+    .eyebrow {
+      display: inline-flex; align-items: center; gap: 9px; margin: 0 0 14px;
+      color: #ffc0cf; font-size: .78rem; font-weight: 800; letter-spacing: .12em; text-transform: uppercase;
+    }
+    .eyebrow::before { content: ""; width: 22px; height: 2px; border-radius: 2px; background: var(--gradient); }
+    h1, h2, h3, p { margin-top: 0; }
+    h1, h2, h3 { line-height: 1.08; letter-spacing: -.035em; }
+    h1 { max-width: 760px; margin-bottom: 18px; font-size: clamp(2.45rem, 8vw, 5.15rem); }
+    h2 { margin-bottom: 14px; font-size: clamp(2rem, 5vw, 3.25rem); }
+    h3 { margin-bottom: 10px; font-size: 1.18rem; }
+    .gradient-text { color: var(--pink); background: var(--gradient); -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent; }
+    .section-head { max-width: 720px; margin: 0 auto 34px; text-align: center; }
+    .section-head p { margin: 0; color: var(--muted); font-size: 1.03rem; }
+    .muted { color: var(--muted); }
+    .small { font-size: .88rem; }
+
+    .launch-bar {
+      position: fixed; z-index: 1000; inset: 0 0 auto; min-height: 44px;
+      display: flex; align-items: center; justify-content: center; gap: 10px; flex-wrap: wrap;
+      padding: 8px 14px; color: #1b1114; background: var(--gradient);
+      font-size: .83rem; font-weight: 850; text-align: center;
+    }
+    .launch-bar[hidden] { display: none; }
+    .launch-label { letter-spacing: .01em; }
+    .countdown { display: inline-flex; gap: 5px; align-items: center; font-variant-numeric: tabular-nums; }
+    .countdown span { min-width: 23px; font-weight: 950; }
+
+    .site-header { position: absolute; z-index: 20; top: 48px; left: 0; width: 100%; padding: 16px 0; }
+    body.no-launch .site-header { top: 0; }
+    .nav { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+    .brand { display: inline-flex; align-items: center; gap: 10px; font-weight: 900; font-size: 1.1rem; letter-spacing: -.04em; }
+    .brand-mark {
+      display: grid; width: 36px; height: 36px; place-items: center; border-radius: 11px;
+      background: var(--gradient); color: #161016; box-shadow: 0 8px 22px rgba(255,61,110,.2);
+    }
+    .brand-mark svg { width: 21px; height: 21px; }
+    .nav-link { display: none; color: var(--muted); font-size: .9rem; font-weight: 650; }
+    .nav-link:hover { color: var(--text); }
+    .nav-cta { display: none; }
+
+    .btn {
+      display: inline-flex; min-height: 56px; align-items: center; justify-content: center; gap: 10px;
+      padding: 15px 23px; border: 0; border-radius: 15px; color: #1c1015; background: var(--gradient);
+      box-shadow: 0 12px 30px rgba(255,61,110,.2); font-weight: 900; text-align: center;
+      transition: transform .2s ease, box-shadow .2s ease, filter .2s ease; cursor: pointer;
+    }
+    .btn:hover { transform: translateY(-2px); box-shadow: 0 16px 34px rgba(255,61,110,.28); filter: saturate(1.08); }
+    .btn:active { transform: translateY(0); }
+    .btn--wide { width: 100%; }
+    .btn--small { min-height: 43px; padding: 10px 16px; border-radius: 12px; font-size: .88rem; }
+    .btn-arrow { font-size: 1.15rem; line-height: 1; }
+
+    .hero {
+      position: relative; overflow: hidden; padding: 145px 0 74px;
+      background: radial-gradient(ellipse at 80% 42%, rgba(255,61,110,.13), transparent 34%),
+                  radial-gradient(ellipse at 10% 8%, rgba(255,177,61,.09), transparent 30%), var(--bg);
+    }
+    body.no-launch .hero { padding-top: 105px; }
+    .hero-grid { display: grid; align-items: center; gap: 38px; }
+    .hero-copy { max-width: 720px; }
+    .hero-copy > p:not(.eyebrow) { max-width: 610px; margin-bottom: 25px; color: #c5c1ca; font-size: clamp(1.02rem, 2.5vw, 1.2rem); }
+    .hero-actions { display: grid; gap: 12px; max-width: 410px; }
+    .micro-trust { display: flex; flex-wrap: wrap; gap: 10px 18px; margin-top: 17px; color: var(--muted); font-size: .82rem; }
+    .micro-trust span { display: inline-flex; align-items: center; gap: 6px; }
+    .micro-trust b { color: #83e0aa; font-size: 1rem; }
+    .hero-media { position: relative; width: min(100%, 340px); justify-self: center; }
+    .hero-media::before { content: ""; position: absolute; inset: 12% -10% -4%; z-index: 0; border-radius: 50%; background: rgba(255,61,110,.16); filter: blur(45px); }
+    .hero-media .video-shell { position: relative; z-index: 1; transform: rotate(1deg); }
+    .hero-note {
+      position: absolute; z-index: 2; left: -18px; bottom: 38px; max-width: 190px; padding: 12px 14px;
+      border: 1px solid var(--line); border-radius: 14px; background: rgba(27,27,35,.93); box-shadow: var(--shadow);
+      font-size: .8rem; font-weight: 750;
+    }
+    .hero-note strong { display: block; color: #ffb3c5; }
+
+    .video-shell { position: relative; overflow: hidden; width: 100%; aspect-ratio: 9 / 16; border: 1px solid rgba(255,255,255,.1); border-radius: 20px; background: #25232b; box-shadow: 0 12px 30px rgba(0,0,0,.22); isolation: isolate; }
+    .video-shell video { width: 100%; height: 100%; object-fit: cover; background: #25232b; }
+    .video-sound {
+      position: absolute; right: 10px; bottom: 10px; z-index: 3; display: grid; width: 40px; height: 40px; place-items: center;
+      border: 1px solid rgba(255,255,255,.22); border-radius: 50%; color: white; background: rgba(12,12,16,.72);
+      backdrop-filter: blur(8px); cursor: pointer;
+    }
+    .video-sound svg { width: 19px; height: 19px; }
+    .video-caption { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 11px; font-size: .88rem; font-weight: 750; }
+    .video-caption span:last-child { color: var(--muted); font-size: .75rem; font-weight: 600; }
+
+    .video-rail {
+      display: grid; grid-auto-columns: minmax(210px, 69vw); grid-auto-flow: column; gap: 15px;
+      overflow-x: auto; padding: 3px 2px 18px; scroll-snap-type: x mandatory; overscroll-behavior-inline: contain;
+      scrollbar-width: thin; scrollbar-color: #51424b transparent;
+    }
+    .video-card { min-width: 0; scroll-snap-align: start; }
+    .video-card .video-shell { max-width: 100%; }
+    .video-grid { display: grid; gap: 20px; }
+
+    .pain-grid, .steps-grid, .format-grid, .included-grid { display: grid; gap: 14px; }
+    .pain-card, .step-card, .format-card, .included-card, .quote-card, .offer-card, .faq-item {
+      border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel);
+    }
+    .pain-card { padding: 22px; }
+    .pain-icon, .step-icon { display: grid; width: 46px; height: 46px; place-items: center; margin-bottom: 17px; border-radius: 14px; color: #ff9eb5; background: rgba(255,61,110,.11); }
+    .pain-icon svg, .step-icon svg { width: 23px; height: 23px; }
+    .pain-card p { margin: 0; color: var(--muted); font-size: .94rem; }
+
+    .steps-grid { position: relative; }
+    .step-card { padding: 23px; }
+    .step-number { display: inline-block; margin-bottom: 14px; color: var(--orange); font-size: .76rem; font-weight: 900; letter-spacing: .12em; }
+    .step-card p { margin-bottom: 0; color: var(--muted); font-size: .94rem; }
+    .step-icon { width: 54px; height: 54px; color: #24141a; background: var(--gradient); }
+
+    .format-card { padding: 12px; }
+    .format-card .video-shell { border-radius: 15px; }
+    .format-card-copy { padding: 14px 5px 6px; }
+    .format-card-copy p { margin: 0; color: var(--muted); font-size: .88rem; }
+
+    .compare-grid { display: grid; gap: 14px; align-items: stretch; }
+    .compare-card { min-width: 0; padding: 22px; border: 1px solid var(--line); border-radius: var(--radius); background: var(--panel); }
+    .compare-label { display: inline-flex; margin-bottom: 15px; padding: 6px 10px; border-radius: 100px; color: #d0cbd4; background: #30303a; font-size: .72rem; font-weight: 900; letter-spacing: .08em; text-transform: uppercase; }
+    .compare-card--good { border-color: rgba(255,61,110,.45); background: linear-gradient(145deg, rgba(255,61,110,.09), transparent 70%), var(--panel); }
+    .compare-card--good .compare-label { color: #211116; background: var(--gradient); }
+    .prompt-text { margin: 0; color: #c6c2cc; font-size: .91rem; line-height: 1.7; }
+    .compare-card--good .prompt-text { color: #f4eaf0; }
+    .compare-note { display: flex; align-items: flex-start; gap: 10px; margin: 20px 2px 0; color: var(--muted); font-size: .88rem; }
+    .compare-note strong { color: var(--text); }
+
+    .included-grid { grid-template-columns: 1fr; }
+    .included-card { display: flex; align-items: flex-start; gap: 12px; padding: 17px; }
+    .check { display: grid; flex: 0 0 25px; width: 25px; height: 25px; place-items: center; border-radius: 8px; color: #1b1518; background: var(--gradient); font-size: .9rem; font-weight: 1000; }
+    .included-card p { margin: 1px 0 0; color: #dedbe2; font-size: .93rem; }
+
+    .social-wrap { display: grid; gap: 30px; }
+    .quote-grid { display: grid; gap: 14px; }
+    .quote-card { padding: 19px; }
+    .quote-top { display: flex; align-items: center; gap: 11px; margin-bottom: 13px; }
+    .avatar { width: 45px; height: 45px; overflow: hidden; flex: 0 0 45px; border: 1px solid var(--line); border-radius: 50%; background: #34313c; }
+    .avatar img { width: 100%; height: 100%; object-fit: cover; }
+    .quote-name { margin: 0; font-size: .9rem; font-weight: 850; }
+    .quote-location { margin: 1px 0 0; color: var(--muted); font-size: .75rem; }
+    .stars { margin: 0 0 9px; color: var(--orange); letter-spacing: .12em; font-size: .9rem; }
+    .quote-body { margin: 0; color: #d5d1da; font-size: .91rem; }
+    .example-tag { display: inline-block; margin-top: 12px; padding: 5px 8px; border: 1px dashed rgba(255,177,61,.48); border-radius: 7px; color: #ffd08a; font-size: .7rem; font-weight: 850; }
+    .prints-title { margin-bottom: 13px; font-size: 1.05rem; }
+    .prints-grid { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+    .proof-shot { position: relative; display: grid; min-height: 170px; overflow: hidden; place-items: center; border: 1px dashed rgba(255,255,255,.2); border-radius: 15px; background: #1a1921; color: var(--muted); text-align: center; }
+    .proof-shot img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+    .proof-placeholder { padding: 15px; font-size: .8rem; }
+    .proof-placeholder strong { display: block; margin-bottom: 4px; color: #e9e5ed; }
+    .video-counter { display: none; margin: 0; padding: 14px 18px; border: 1px solid rgba(255,177,61,.25); border-radius: 14px; color: #ffe0ad; background: rgba(255,177,61,.07); text-align: center; font-size: .9rem; font-weight: 800; }
+    .video-counter.is-visible { display: block; }
+
+    .offer-section { background: radial-gradient(ellipse at 50% 0%, rgba(255,61,110,.12), transparent 48%), var(--bg-soft); }
+    .offer-card { position: relative; max-width: 760px; margin: 0 auto; padding: 26px 20px; border-color: rgba(255,61,110,.35); background: linear-gradient(145deg, rgba(255,61,110,.08), transparent 56%), #191820; box-shadow: var(--shadow); }
+    .offer-top { text-align: center; }
+    .offer-kicker { color: #ffc0cf; font-size: .78rem; font-weight: 900; letter-spacing: .12em; text-transform: uppercase; }
+    .price-anchor { margin: 19px 0 4px; color: var(--muted); font-size: .9rem; }
+    .price-anchor s { color: #aaa3af; }
+    .price { margin: 0; font-size: clamp(2.8rem, 12vw, 4.7rem); font-weight: 950; letter-spacing: -.06em; line-height: 1.05; }
+    .price-caption { margin: 8px 0 22px; color: var(--muted); font-size: .88rem; }
+    .offer-list { display: grid; gap: 11px; margin: 24px 0; padding: 0; list-style: none; }
+    .offer-list li { display: flex; align-items: flex-start; gap: 10px; color: #e7e2ea; font-size: .94rem; }
+    .offer-list li::before { content: "✓"; color: #83e0aa; font-weight: 1000; }
+    .bonus-box { margin-top: 17px; padding: 16px; border: 1px solid rgba(255,177,61,.2); border-radius: 15px; background: rgba(255,177,61,.055); }
+    .bonus-box h3 { margin-bottom: 10px; color: #ffd08a; font-size: .9rem; letter-spacing: .04em; text-transform: uppercase; }
+    .bonus-box p { margin: 6px 0 0; color: #e4d8c8; font-size: .9rem; }
+    .guarantee { display: flex; align-items: center; gap: 15px; margin: 22px 0; padding: 16px; border: 1px solid rgba(131,224,170,.2); border-radius: 16px; background: rgba(131,224,170,.055); }
+    .guarantee-seal { display: grid; flex: 0 0 62px; width: 62px; height: 62px; place-items: center; border: 2px dashed #83e0aa; border-radius: 50%; color: #a9f0c5; font-size: .69rem; font-weight: 950; line-height: 1.05; text-align: center; transform: rotate(-8deg); }
+    .guarantee h3 { margin-bottom: 5px; font-size: 1rem; }
+    .guarantee p { margin: 0; color: var(--muted); font-size: .83rem; }
+    .payment-note { margin: 13px 0 0; color: var(--muted); font-size: .78rem; text-align: center; }
+
+    .faq-list { display: grid; gap: 10px; max-width: 840px; margin: 0 auto; }
+    .faq-item { overflow: hidden; }
+    .faq-question { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: 16px; padding: 18px 19px; border: 0; color: var(--text); background: transparent; text-align: left; font-weight: 800; cursor: pointer; }
+    .faq-question span:last-child { color: var(--orange); font-size: 1.35rem; transition: transform .2s ease; }
+    .faq-answer { display: none; padding: 0 19px 18px; color: var(--muted); font-size: .92rem; }
+    .faq-item.open .faq-answer { display: block; }
+    .faq-item.open .faq-question span:last-child { transform: rotate(45deg); }
+
+    .final-cta { position: relative; overflow: hidden; padding: 80px 0; text-align: center; background: radial-gradient(ellipse at 50% 45%, rgba(255,61,110,.16), transparent 55%); }
+    .final-cta h2 { max-width: 800px; margin: 0 auto 16px; }
+    .final-cta p { max-width: 570px; margin: 0 auto 24px; color: var(--muted); }
+    .final-cta .btn { width: min(100%, 390px); }
+    .footer { padding: 28px 0 calc(35px + env(safe-area-inset-bottom)); border-top: 1px solid var(--line); color: var(--muted); font-size: .82rem; }
+    .footer-inner { display: flex; flex-direction: column; gap: 14px; align-items: center; text-align: center; }
+    .footer-links { display: flex; flex-wrap: wrap; justify-content: center; gap: 17px; }
+    .footer a:hover { color: var(--text); }
+
+    .sticky-buy { position: fixed; z-index: 900; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom)); left: 12px; display: none; padding: 8px; border: 1px solid rgba(255,255,255,.1); border-radius: 18px; background: rgba(23,23,30,.94); box-shadow: 0 12px 40px rgba(0,0,0,.42); backdrop-filter: blur(14px); }
+    .sticky-buy.visible { display: block; animation: slide-up .28s ease both; }
+    .sticky-buy .btn { width: 100%; min-height: 50px; }
+    .sales-toast { position: fixed; z-index: 950; right: 14px; bottom: 88px; display: none; max-width: min(330px, calc(100vw - 28px)); padding: 13px 15px; border: 1px solid var(--line); border-radius: 14px; background: rgba(29,28,36,.97); box-shadow: var(--shadow); font-size: .82rem; }
+    .sales-toast.show { display: block; animation: slide-up .3s ease both; }
+    .sales-toast strong { color: #ffc0cf; }
+
+    .reveal { opacity: 0; transform: translateY(18px); transition: opacity .65s ease, transform .65s ease; }
+    .reveal.in-view { opacity: 1; transform: translateY(0); }
+    @keyframes slide-up { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: translateY(0); } }
+
+    @media (min-width: 620px) {
+      .container { width: min(var(--max), calc(100% - 64px)); }
+      .hero-actions { display: flex; align-items: center; }
+      .hero-actions .btn { min-width: 270px; }
+      .pain-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .steps-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .format-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .included-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .quote-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .prints-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .compare-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
+      .offer-card { padding: 38px; }
+      .footer-inner { flex-direction: row; justify-content: space-between; text-align: left; }
+    }
+    @media (min-width: 900px) {
+      .section { padding: 104px 0; }
+      .site-header { top: 52px; }
+      body.no-launch .site-header { top: 0; }
+      .nav-link, .nav-cta { display: inline-flex; }
+      .nav-links { display: flex; align-items: center; gap: 25px; margin-left: auto; margin-right: 10px; }
+      .nav-cta { min-height: 42px; padding: 9px 15px; }
+      .hero { min-height: 760px; display: flex; align-items: center; padding: 150px 0 90px; }
+      .hero-grid { grid-template-columns: minmax(0,1.25fr) minmax(280px,.75fr); gap: 70px; }
+      .hero-media { width: min(100%, 330px); }
+      .hero-copy > p:not(.eyebrow) { margin-bottom: 28px; }
+      .video-rail { grid-auto-columns: auto; grid-auto-flow: initial; overflow: visible; padding: 0; }
+      .video-grid { grid-template-columns: repeat(3, minmax(0,1fr)); gap: 24px; }
+      .pain-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 18px; }
+      .format-grid { grid-template-columns: repeat(4, minmax(0,1fr)); gap: 16px; }
+      .quote-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+      .social-wrap { gap: 38px; }
+      .prints-grid { grid-template-columns: repeat(4, minmax(0,1fr)); }
+      .sticky-buy { right: 24px; bottom: 22px; left: auto; width: 260px; }
+      .sales-toast { bottom: 94px; }
+    }
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+      .reveal { opacity: 1; transform: none; }
+    }
+  </style>
 </head>
-<body>
+<body class="no-launch">
+  <header class="site-header">
+    <div class="container nav">
+      <a class="brand" href="#inicio" aria-label="PromptEscena, inicio">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7h16v13H4z"/><path d="m4 7 2-4h4L8 7m2 0 2-4h4l-2 4m2 0 2-4h2l-2 4"/><path d="M10 12h4M12 10v4"/></svg>
+        </span>
+        <span>Prompt<span class="gradient-text">Escena</span></span>
+      </a>
+      <nav class="nav-links" aria-label="Navegación principal">
+        <a class="nav-link" href="#ejemplos">Ejemplos</a>
+        <a class="nav-link" href="#como-funciona">Cómo funciona</a>
+        <a class="nav-link" href="#preguntas">FAQ</a>
+        <a class="nav-link" href="/app/">Ya soy cliente</a>
+      </nav>
+      <a class="btn btn--small nav-cta checkout-link" href="https://pay.cakto.com.br/388wgwi">Obtener acceso <span class="btn-arrow">↗</span></a>
+    </div>
+  </header>
 
-<div class="gate" id="gate">
-  <div class="card">
-    <div id="gLogin">
-      <h2>Prompt<span style="color:var(--acc)">Escena</span></h2>
-      <p>Ingresa con el correo que usaste en tu compra. Te enviaremos un enlace de acceso.</p>
-      <input type="text" id="gEmail" inputmode="email" autocomplete="email" placeholder="tu@correo.com">
-      <div style="margin-top:12px"><button class="btn" id="gSend">Enviar enlace de acceso</button></div>
-      <div id="gCodeBox" class="hidden">
-        <label class="f">¿Recibiste un código de 6 dígitos? Escríbelo aquí:</label>
-        <input type="text" id="gCode" inputmode="numeric" maxlength="10" placeholder="123456">
-        <div style="margin-top:10px"><button class="btn sec" id="gVerify">Entrar con el código</button></div>
+  <main>
+    <!-- 1. HERO -->
+    <section class="hero" id="inicio">
+      <div class="container hero-grid">
+        <div class="hero-copy reveal">
+          <p class="eyebrow">De guion a video, escena por escena</p>
+          <h1>Crea videos de anuncios con IA. <span class="gradient-text">Sin grabarte.</span></h1>
+          <p>Sube una foto, pega tu guion y PromptEscena lo convierte en prompts listos para generar videos ultrarrealistas con tu IA favorita.</p>
+          <div class="hero-actions">
+            <a class="btn checkout-link" href="https://pay.cakto.com.br/388wgwi">Quiero crear mis videos <span class="btn-arrow">→</span></a>
+          </div>
+          <div class="micro-trust">
+            <span><b>✓</b> Acceso inmediato</span>
+            <span><b>✓</b> Plan mensual</span>
+            <span><b>✓</b> Cancela cuando quieras</span>
+          </div>
+        </div>
+        <div class="hero-media reveal">
+          <div class="video-shell">
+            <!-- TROCAR VÍDEO: demo principal vertical. -->
+            <video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-01.jpg" aria-label="Demostración de PromptEscena en formato vertical">
+              <source data-src="videos/demo-01.mp4" type="video/mp4">
+            </video>
+            <button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg>
+            </button>
+          </div>
+          <div class="hero-note"><strong>Un guion. Varias escenas.</strong>Con tomas, cámara y referencias de identidad.</div>
+        </div>
       </div>
-      <div class="msg" id="gMsg"></div>
-    </div>
-    <div id="gNoAccess" class="hidden">
-      <h2>Acceso no encontrado</h2>
-      <p>El correo <b id="gWho"></b> no tiene una compra activa de PromptEscena.</p>
-      <p>Si ya compraste, entra con el mismo correo de la compra o escríbenos a soporte.</p>
-      <button class="btn sec" id="gOut">Usar otro correo</button>
-    </div>
-    <div id="gLoading" class="hidden"><p>Cargando…</p></div>
-  </div>
-</div>
+    </section>
 
-<header>
-  <h1>Prompt<span>Escena</span></h1>
-  <p>Elige el formato, pega tu guion (o no) y recibe los prompts listos, escena por escena, para crear videos ultrarrealistas con IA.</p>
-</header>
-
-<div class="userbar"><span id="who"></span><button id="logout">Cerrar sesión</button></div>
-
-<!-- 1. PERSONAGEM -->
-<div class="card">
-  <div class="step"><b>1</b> Personaje</div>
-  <div class="seg c2" id="gender">
-    <div class="opt on" data-v="f">👩 Mujer</div>
-    <div class="opt" data-v="m">👨 Hombre</div>
-  </div>
-</div>
-
-<!-- 2. FORMATO -->
-<div class="card">
-  <div class="step"><b>2</b> Formato del video</div>
-  <div class="seg c4" id="format">
-    <div class="opt on" data-v="ugc">UGC<small>cortes dinámicos</small></div>
-    <div class="opt" data-v="pov">POV<small>primera persona</small></div>
-    <div class="opt" data-v="podcast">Podcast<small>cámara fija</small></div>
-    <div class="opt" data-v="ad">Anuncio<small>enfoque en el producto</small></div>
-  </div>
-
-  <div id="podcastOpts" style="display:none">
-    <div class="row">
-      <div>
-        <label class="f">Invitados (fuera de cámara)</label>
-        <select id="guests">
-          <option value="1">1 invitado</option>
-          <option value="2" selected>2 invitados</option>
-          <option value="3">3 invitados</option>
-        </select>
+    <!-- 2. GALERÍA DE VIDEOS -->
+    <section class="section" id="ejemplos">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Mira los ejemplos</p>
+          <h2>Videos hechos con <span class="gradient-text">PromptEscena</span></h2>
+          <p>Ejemplos generados en IAs de video con prompts creados en PromptEscena.</p>
+        </div>
+        <div class="video-rail video-grid">
+          <article class="video-card reveal">
+            <div class="video-shell">
+              <!-- TROCAR VÍDEO -->
+              <video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-02.jpg" aria-label="Ejemplo de video formato Podcast"><source data-src="videos/demo-02.mp4" type="video/mp4"></video>
+              <button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button>
+            </div>
+            <div class="video-caption"><span>Formato Podcast</span><span>9:16</span></div>
+          </article>
+          <article class="video-card reveal">
+            <div class="video-shell">
+              <!-- TROCAR VÍDEO -->
+              <video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-03.jpg" aria-label="Ejemplo de video UGC con producto"><source data-src="videos/demo-03.mp4" type="video/mp4"></video>
+              <button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button>
+            </div>
+            <div class="video-caption"><span>UGC con producto</span><span>9:16</span></div>
+          </article>
+          <article class="video-card reveal">
+            <div class="video-shell">
+              <!-- TROCAR VÍDEO -->
+              <video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-04.jpg" aria-label="Ejemplo de video POV"><source data-src="videos/demo-04.mp4" type="video/mp4"></video>
+              <button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button>
+            </div>
+            <div class="video-caption"><span>POV</span><span>9:16</span></div>
+          </article>
+          <article class="video-card reveal">
+            <div class="video-shell">
+              <!-- TROCAR VÍDEO -->
+              <video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-05.jpg" aria-label="Ejemplo de video de anuncio"><source data-src="videos/demo-05.mp4" type="video/mp4"></video>
+              <button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button>
+            </div>
+            <div class="video-caption"><span>Anuncio</span><span>9:16</span></div>
+          </article>
+          <article class="video-card reveal">
+            <div class="video-shell">
+              <!-- TROCAR VÍDEO -->
+              <video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-06.jpg" aria-label="Ejemplo de personaje hablando a cámara"><source data-src="videos/demo-06.mp4" type="video/mp4"></video>
+              <button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button>
+            </div>
+            <div class="video-caption"><span>Personaje hablando</span><span>9:16</span></div>
+          </article>
+          <article class="video-card reveal">
+            <div class="video-shell">
+              <!-- TROCAR VÍDEO -->
+              <video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-07.jpg" aria-label="Ejemplo de producto en primer plano"><source data-src="videos/demo-07.mp4" type="video/mp4"></video>
+              <button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button>
+            </div>
+            <div class="video-caption"><span>Producto en escena</span><span>9:16</span></div>
+          </article>
+        </div>
       </div>
-      <div>
-        <label class="f">Posición de los invitados</label>
-        <select id="guestSide">
-          <option value="both" selected>A ambos lados</option>
-          <option value="left">A la izquierda</option>
-          <option value="right">A la derecha</option>
-        </select>
+    </section>
+
+    <!-- 3. DORES -->
+    <section class="section section--soft">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Crear anuncios no debería ser así</p>
+          <h2>¿Te pasa esto?</h2>
+          <p>Cuando cada escena sale distinta, producir contenido se vuelve lento y frustrante.</p>
+        </div>
+        <div class="pain-grid">
+          <article class="pain-card reveal"><div class="pain-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M5 21c.8-4 3-6 7-6s6.2 2 7 6"/><path d="m18 4 3 3m0-3-3 3"/></svg></div><h3>La cara cambia en cada escena</h3><p>Tu personaje parece otra persona cuando generas el siguiente clip.</p></article>
+          <article class="pain-card reveal"><div class="pain-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="m4 8 8-4 8 4-8 4z"/><path d="M4 8v9l8 4 8-4V8M12 12v9"/><path d="m8 6 8 4"/></svg></div><h3>El producto sale deformado</h3><p>El empaque, la etiqueta o los detalles cambian entre tomas.</p></article>
+          <article class="pain-card reveal"><div class="pain-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div><h3>Pierdes horas escribiendo prompts</h3><p>Pruebas instrucciones una y otra vez antes de conseguir una escena usable.</p></article>
+          <article class="pain-card reveal"><div class="pain-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="7" width="18" height="13" rx="2"/><path d="M8 7V5a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M8 13h8"/></svg></div><h3>Pagar creadores UGC por cada video</h3><p>Coordinar personas, grabaciones y nuevas versiones puede elevar tus costos.</p></article>
+        </div>
       </div>
+    </section>
+
+    <!-- 4. CÓMO FUNCIONA -->
+    <section class="section" id="como-funciona">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Así de simple</p>
+          <h2>De una idea a tus escenas en <span class="gradient-text">3 pasos</span></h2>
+          <p>No tienes que aprender a escribir prompts ni empezar desde una página en blanco.</p>
+        </div>
+        <div class="steps-grid">
+          <article class="step-card reveal"><div class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 16V4m0 0L7 9m5-5 5 5"/><path d="M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg></div><span class="step-number">PASO 01</span><h3>Sube la foto</h3><p>Agrega la imagen de tu personaje y, si aplica, la foto del producto que quieres mostrar.</p></article>
+          <article class="step-card reveal"><div class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 6h13M8 12h13M8 18h13"/><path d="M3 6h.01M3 12h.01M3 18h.01"/></svg></div><span class="step-number">PASO 02</span><h3>Pega el guion</h3><p>Elige el formato, el tipo de personaje y el acento. También puedes crear una animación sin diálogo.</p></article>
+          <article class="step-card reveal"><div class="step-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="8" width="13" height="13" rx="2"/><path d="M16 8V5a2 2 0 0 0-2-2H5a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h3"/></svg></div><span class="step-number">PASO 03</span><h3>Copia y pega en tu IA</h3><p>Recibe las escenas con tomas, movimientos de cámara y referencias de identidad, listas para usar.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 5. FORMATOS -->
+    <section class="section section--soft" id="formatos">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Un formato para cada idea</p>
+          <h2>Elige cómo contar tu historia</h2>
+          <p>Usa una estructura distinta según el tipo de contenido que quieras publicar.</p>
+        </div>
+        <div class="format-grid">
+          <article class="format-card reveal">
+            <div class="video-shell"><!-- TROCAR VÍDEO --><video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-08.jpg" aria-label="Ejemplo de formato UGC"><source data-src="videos/demo-08.mp4" type="video/mp4"></video><button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button></div>
+            <div class="format-card-copy"><h3>UGC</h3><p>Cortes dinámicos, energía natural y ritmo pensado para contenido social.</p></div>
+          </article>
+          <article class="format-card reveal">
+            <div class="video-shell"><!-- TROCAR VÍDEO --><video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-04.jpg" aria-label="Ejemplo de formato POV"><source data-src="videos/demo-04.mp4" type="video/mp4"></video><button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button></div>
+            <div class="format-card-copy"><h3>POV</h3><p>Una escena en primera persona para acercar al espectador a la experiencia.</p></div>
+          </article>
+          <article class="format-card reveal">
+            <div class="video-shell"><!-- TROCAR VÍDEO --><video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-02.jpg" aria-label="Ejemplo de formato Podcast"><source data-src="videos/demo-02.mp4" type="video/mp4"></video><button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button></div>
+            <div class="format-card-copy"><h3>Podcast</h3><p>Cámara fija y personaje mirando hacia invitados fuera de cámara.</p></div>
+          </article>
+          <article class="format-card reveal">
+            <div class="video-shell"><!-- TROCAR VÍDEO --><video class="lazy-video" autoplay muted loop playsinline preload="metadata" poster="img/poster-05.jpg" aria-label="Ejemplo de formato Anuncio"><source data-src="videos/demo-05.mp4" type="video/mp4"></video><button class="video-sound" type="button" aria-label="Activar sonido" aria-pressed="false" title="Activar sonido"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg></button></div>
+            <div class="format-card-copy"><h3>Anuncio</h3><p>El producto es el protagonista, con tomas que ayudan a mostrar sus detalles.</p></div>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 6. ANTES Y DESPUÉS -->
+    <section class="section">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Se nota en las instrucciones</p>
+          <h2>Antes y después de <span class="gradient-text">PromptEscena</span></h2>
+          <p>En vez de una indicación abierta, recibes una escena con dirección visual y continuidad.</p>
+        </div>
+        <div class="compare-grid">
+          <article class="compare-card reveal">
+            <span class="compare-label">Antes · Prompt genérico</span>
+            <p class="prompt-text">“Una mujer presenta un producto y habla a cámara en un lugar bonito. Que se vea realista y profesional.”</p>
+            <p class="compare-note"><span>—</span><span><strong>Falta contexto:</strong> no define encuadre, movimiento, detalles del producto ni continuidad de la persona.</span></p>
+          </article>
+          <article class="compare-card compare-card--good reveal">
+            <span class="compare-label">Después · Ejemplo de salida</span>
+            <p class="prompt-text">“Plano medio: conserva el rostro de la foto de referencia. La personaje muestra el producto a cámara; acercamiento suave y luz natural. Mantén intactos empaque y etiqueta.”</p>
+            <p class="compare-note"><span>✓</span><span><strong>Más dirección por escena:</strong> encuadre, cámara y referencias visuales claras, en un bloque breve.</span></p>
+          </article>
+        </div>
+        <p class="small muted" style="max-width:760px;margin:18px auto 0;text-align:center">Ejemplo ilustrativo de formato. El resultado final depende de la herramienta de video y de las imágenes de referencia que utilices.</p>
+      </div>
+    </section>
+
+    <!-- 7. QUÉ INCLUYE -->
+    <section class="section section--soft">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Todo en una herramienta</p>
+          <h2>Lo que tienes dentro de PromptEscena</h2>
+        </div>
+        <div class="included-grid">
+          <div class="included-card reveal"><span class="check">✓</span><p>Prompts divididos en escenas de hasta 220 caracteres.</p></div>
+          <div class="included-card reveal"><span class="check">✓</span><p>Referencias para mantener el rostro de tu personaje entre escenas.</p></div>
+          <div class="included-card reveal"><span class="check">✓</span><p>Indicaciones para conservar la apariencia del producto.</p></div>
+          <div class="included-card reveal"><span class="check">✓</span><p>Planos, tomas y movimientos de cámara según el formato.</p></div>
+          <div class="included-card reveal"><span class="check">✓</span><p>Modo con guion o animación sin diálogo.</p></div>
+          <div class="included-card reveal"><span class="check">✓</span><p>Personajes masculinos o femeninos.</p></div>
+          <div class="included-card reveal"><span class="check">✓</span><p>Voces con acento de México, Colombia, Argentina, Chile, España o español neutro.</p></div>
+          <div class="included-card reveal"><span class="check">✓</span><p>Guardado automático de tus proyectos.</p></div>
+          <div class="included-card reveal"><span class="check">✓</span><p>Compatible con flujos de trabajo de Veo/Flow, Kling, Sora y Hailuo.</p></div>
+          <div class="included-card reveal"><span class="check">✓</span><p>No necesitas experiencia escribiendo prompts.</p></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 8. PRUEBA SOCIAL REAL: sección oculta hasta tener comentarios reales y autorizados.
+         Para mostrarla, reemplaza los marcadores y quita el atributo "hidden" de abajo. -->
+    <section class="section" id="resultados" hidden>
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Experiencias de usuarios</p>
+          <h2>Lo que dicen quienes ya lo usan</h2>
+          <p>Publica aquí únicamente comentarios reales y autorizados. Los textos visibles abajo son marcadores para editar, no testimonios reales.</p>
+        </div>
+        <div class="social-wrap">
+          <div class="quote-grid">
+            <!-- sustituir por depoimento real com autorização do cliente -->
+            <article class="quote-card reveal">
+              <div class="quote-top"><div class="avatar"><img src="img/avatar-01.jpg" alt="Foto del cliente" loading="lazy" onerror="this.style.display='none'"></div><div><p class="quote-name">[NOMBRE REAL]</p><p class="quote-location">[CIUDAD, PAÍS]</p></div></div>
+              <p class="stars">[ESTRELLAS REALES]</p><p class="quote-body">[DEPOIMENTO REAL AQUI]</p><span class="example-tag">EJEMPLO · REEMPLAZAR</span>
+            </article>
+            <!-- sustituir por depoimento real com autorização do cliente -->
+            <article class="quote-card reveal">
+              <div class="quote-top"><div class="avatar"><img src="img/avatar-02.jpg" alt="Foto del cliente" loading="lazy" onerror="this.style.display='none'"></div><div><p class="quote-name">[NOMBRE REAL]</p><p class="quote-location">[CIUDAD, PAÍS]</p></div></div>
+              <p class="stars">[ESTRELLAS REALES]</p><p class="quote-body">[DEPOIMENTO REAL AQUI]</p><span class="example-tag">EJEMPLO · REEMPLAZAR</span>
+            </article>
+            <!-- sustituir por depoimento real com autorização do cliente -->
+            <article class="quote-card reveal">
+              <div class="quote-top"><div class="avatar"><img src="img/avatar-03.jpg" alt="Foto del cliente" loading="lazy" onerror="this.style.display='none'"></div><div><p class="quote-name">[NOMBRE REAL]</p><p class="quote-location">[CIUDAD, PAÍS]</p></div></div>
+              <p class="stars">[ESTRELLAS REALES]</p><p class="quote-body">[DEPOIMENTO REAL AQUI]</p><span class="example-tag">EJEMPLO · REEMPLAZAR</span>
+            </article>
+          </div>
+
+          <div class="reveal">
+            <h3 class="prints-title">Capturas reales de clientes</h3>
+            <div class="prints-grid">
+              <div class="proof-shot"><img src="img/prova-01.jpg" alt="Captura real de opinión de cliente 1" loading="lazy" onerror="this.style.display='none'"><div class="proof-placeholder"><strong>Print real 01</strong>Reemplaza por img/prova-01.jpg</div></div>
+              <div class="proof-shot"><img src="img/prova-02.jpg" alt="Captura real de opinión de cliente 2" loading="lazy" onerror="this.style.display='none'"><div class="proof-placeholder"><strong>Print real 02</strong>Reemplaza por img/prova-02.jpg</div></div>
+              <div class="proof-shot"><img src="img/prova-03.jpg" alt="Captura real de opinión de cliente 3" loading="lazy" onerror="this.style.display='none'"><div class="proof-placeholder"><strong>Print real 03</strong>Reemplaza por img/prova-03.jpg</div></div>
+              <div class="proof-shot"><img src="img/prova-04.jpg" alt="Captura real de opinión de cliente 4" loading="lazy" onerror="this.style.display='none'"><div class="proof-placeholder"><strong>Print real 04</strong>Reemplaza por img/prova-04.jpg</div></div>
+            </div>
+          </div>
+          <p class="video-counter" id="videoCounter"><span id="videoCounterNumber">0</span> videos creados con PromptEscena</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 9. OFERTA -->
+    <section class="section offer-section" id="oferta">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Empieza hoy</p>
+          <h2>Deja de empezar tus videos desde cero</h2>
+          <p>En lugar de pagar a un creador UGC por cada pieza, prepara tus propias escenas con IA desde una sola herramienta, por menos de lo que cuesta un solo video.</p>
+        </div>
+        <div class="offer-card reveal">
+          <div class="offer-top">
+            <p class="offer-kicker">Acceso a PromptEscena</p>
+            <p class="price gradient-text" id="offerPrice">US$ 10</p>
+            <p class="price-caption">por mes · Cancela cuando quieras</p>
+          </div>
+          <ul class="offer-list">
+            <li>Acceso a PromptEscena.</li>
+            <li>Formatos UGC, POV, Podcast y Anuncio.</li>
+            <li>Prompts por escena con cámara y referencias de identidad.</li>
+            <li>Proyectos guardados automáticamente.</li>
+            <li>Acceso inmediato después de completar el pago.</li>
+          </ul>
+          <div class="guarantee">
+            <div class="guarantee-seal">GARANTÍA<br><span id="sealDays">7</span><br>DÍAS</div>
+            <div><h3>Pruébalo con tranquilidad</h3><p>Tienes <strong id="guaranteeDays">7</strong> días de garantía incondicional. Si decides que no es para ti, puedes solicitar el reembolso dentro de ese plazo.</p></div>
+          </div>
+          <a class="btn btn--wide checkout-link" href="https://pay.cakto.com.br/388wgwi">Quiero mi acceso a PromptEscena <span class="btn-arrow">→</span></a>
+          <p class="payment-note">Suscripción mensual con renovación automática. Puedes cancelarla cuando quieras desde el correo de tu compra.</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. FAQ -->
+    <section class="section" id="preguntas">
+      <div class="container">
+        <div class="section-head reveal">
+          <p class="eyebrow">Resolvemos tus dudas</p>
+          <h2>Preguntas frecuentes</h2>
+        </div>
+        <div class="faq-list">
+          <article class="faq-item reveal"><button class="faq-question" type="button" aria-expanded="false"><span>¿Con qué IAs de video funciona?</span><span>+</span></button><div class="faq-answer">PromptEscena prepara prompts para flujos de trabajo con Veo/Flow, Kling, Sora y Hailuo. La disponibilidad de funciones y la calidad final dependen de cada plataforma y de tu cuenta en ella.</div></article>
+          <article class="faq-item reveal"><button class="faq-question" type="button" aria-expanded="false"><span>¿Necesito saber escribir prompts?</span><span>+</span></button><div class="faq-answer">No. Tú agregas las imágenes, eliges el formato y pegas tu guion. PromptEscena organiza las instrucciones escena por escena para que puedas copiarlas.</div></article>
+          <article class="faq-item reveal"><button class="faq-question" type="button" aria-expanded="false"><span>¿Funciona desde el celular?</span><span>+</span></button><div class="faq-answer">Sí, es una aplicación web. Puedes usarla desde el navegador de tu celular o desde una computadora con conexión a internet.</div></article>
+          <article class="faq-item reveal"><button class="faq-question" type="button" aria-expanded="false"><span>¿Cómo recibo el acceso?</span><span>+</span></button><div class="faq-answer">Al aprobarse el pago, recibes por correo el enlace de la app. Entras con el mismo correo que usaste en la compra y te enviamos un código de acceso. Todo es inmediato.</div></article>
+          <article class="faq-item reveal"><button class="faq-question" type="button" aria-expanded="false"><span>¿Mantiene el rostro de mi personaje?</span><span>+</span></button><div class="faq-answer">PromptEscena añade referencias y bloqueos de identidad para ayudar a mantener la misma apariencia entre escenas. La consistencia también depende de cómo interprete esas referencias la IA de video que uses.</div></article>
+          <article class="faq-item reveal"><button class="faq-question" type="button" aria-expanded="false"><span>¿Puedo usar fotos de mis productos?</span><span>+</span></button><div class="faq-answer">Sí. Puedes subir una imagen del producto para incluir referencias visuales en las escenas y ayudar a conservar su apariencia. El resultado depende de la herramienta de generación.</div></article>
+          <article class="faq-item reveal"><button class="faq-question" type="button" aria-expanded="false"><span>¿Cómo funciona el plan mensual?</span><span>+</span></button><div class="faq-answer">PromptEscena es una suscripción mensual de US$ 10. Se renueva automáticamente cada mes y puedes cancelarla cuando quieras: al cancelar, no se te vuelve a cobrar.</div></article>
+          <article class="faq-item reveal"><button class="faq-question" type="button" aria-expanded="false"><span>¿Cómo funciona la garantía?</span><span>+</span></button><div class="faq-answer">Tienes 7 días desde tu primer pago para solicitar el reembolso. No necesitas justificar tu decisión; escribe al contacto de soporte que aparece al final de esta página dentro de ese plazo.</div></article>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. CTA FINAL -->
+    <section class="final-cta">
+      <div class="container reveal">
+        <p class="eyebrow">Tu próximo video empieza aquí</p>
+        <h2>Crea anuncios con IA sin cámara, sin grabaciones y sin escribir prompts desde cero.</h2>
+        <p>Sube tu foto, pega tu guion y convierte cada parte en una escena lista para generar.</p>
+        <a class="btn checkout-link" href="https://pay.cakto.com.br/388wgwi">Obtener PromptEscena <span class="btn-arrow">→</span></a>
+      </div>
+    </section>
+  </main>
+
+  <!-- 12. RODAPÉ -->
+  <footer class="footer">
+    <div class="container footer-inner">
+      <a class="brand" href="#inicio"><span class="brand-mark" aria-hidden="true">PE</span><span>Prompt<span class="gradient-text">Escena</span></span></a>
+      <div class="footer-links">
+        <a href="[LINK_TERMINOS]" target="_blank" rel="noopener">Términos</a>
+        <a href="[LINK_PRIVACIDAD]" target="_blank" rel="noopener">Privacidad</a>
+        <a href="mailto:[EMAIL_SUPORTE]" id="supportEmail">Contacto</a>
+        <a href="/app/">Acceso clientes</a>
+      </div>
+      <span>© <span id="currentYear"></span> PromptEscena. Todos los derechos reservados.</span>
     </div>
+  </footer>
+
+  <div class="sticky-buy" id="stickyBuy">
+    <a class="btn checkout-link" href="https://pay.cakto.com.br/388wgwi">Crear mis videos con IA <span class="btn-arrow">→</span></a>
   </div>
+  <div class="sales-toast" id="salesToast" role="status" aria-live="polite"></div>
 
-  <label class="check" id="envWrap">
-    <input type="checkbox" id="keepEnv" checked>
-    <span>Mantener el ambiente de la foto del personaje (mismo cuarto, muebles, colores y luz)</span>
-  </label>
-</div>
-
-<!-- 3. IMAGENS -->
-<div class="card">
-  <div class="step"><b>3</b> Imágenes de referencia</div>
-  <div class="uploads">
-    <label class="up" id="upChar">
-      <span class="tag">Imagen 1</span>
-      <img alt="" hidden>
-      <span class="lbl">📷<br>Toca para subir la foto del <b>personaje</b></span>
-      <input type="file" accept="image/*">
-    </label>
-    <label class="up" id="upProd">
-      <span class="tag">Imagen 2</span>
-      <img alt="" hidden>
-      <span class="lbl">📦<br>Toca para subir la foto del <b>producto</b></span>
-      <input type="file" accept="image/*">
-    </label>
-  </div>
-  <p class="hint" id="imgHint">En la IA de video, sube las imágenes en este mismo orden: 1 = personaje, 2 = producto.</p>
-
-  <div class="row" id="prodFields">
-    <div>
-      <label class="f">Nombre del producto (opcional)</label>
-      <input type="text" id="prodName" placeholder="Ej.: hand grip ajustable 5–60 kg">
-    </div>
-  </div>
-</div>
-
-<!-- 4. ROTEIRO -->
-<div class="card">
-  <div class="step"><b>4</b> Guion <span style="font-weight:400;color:var(--mute);font-size:.85rem">(opcional)</span></div>
-  <div class="row">
-    <div>
-      <label class="f">Idioma del diálogo</label>
-      <select id="lang">
-        <option value="es419" selected>Español neutro (Latinoamérica)</option>
-        <option value="esMX">Español (México)</option>
-        <option value="esCO">Español (Colombia)</option>
-        <option value="esAR">Español (Argentina)</option>
-        <option value="esCL">Español (Chile)</option>
-        <option value="esES">Español (España)</option>
-        <option value="en">English (US)</option>
-      </select>
-    </div>
-    <div>
-      <label class="f">Máx. de caracteres por escena</label>
-      <select id="maxChars">
-        <option value="150">150</option>
-        <option value="180">180</option>
-        <option value="220" selected>220</option>
-      </select>
-    </div>
-  </div>
-  <label class="f">Pega el guion completo (solo el diálogo, sin subtítulos). Déjalo vacío para una animación sin diálogo.</label>
-  <textarea id="script" placeholder="Chicos, tenía que mostrarles esto..."></textarea>
-  <div class="counter" id="counter">0 caracteres · 0 escenas</div>
-  <div id="silentOpts">
-    <label class="f">Sin guion: ¿cuántas escenas de animación generar?</label>
-    <select id="silentScenes">
-      <option value="1">1 escena</option><option value="2">2 escenas</option><option value="3" selected>3 escenas</option>
-      <option value="4">4 escenas</option><option value="5">5 escenas</option><option value="6">6 escenas</option>
-    </select>
-  </div>
-  <div class="warn" id="warn"></div>
-  <div style="margin-top:14px"><button class="btn" id="go">⚡ Generar prompts por escena</button></div>
-</div>
-
-<!-- RESULTADO -->
-<div id="resultWrap" style="display:none">
-  <div class="btns">
-    <button class="btn sec" id="copyAll">📋 Copiar todos</button>
-    <button class="btn sec" id="dlTxt">⬇️ Descargar .txt</button>
-    <button class="btn sec" id="newProj" style="grid-column:1/-1">🆕 Nuevo proyecto</button>
-  </div>
-  <p class="hint" style="margin:-4px 0 12px">Tu proyecto se guarda solo en este dispositivo. Puedes salir a pegar el prompt y volver: todo seguirá aquí.</p>
-  <div id="out"></div>
-  <div class="card howto">
-    <div class="step"><b>✓</b> Cómo usarlo en la IA de video</div>
-    <ol>
-      <li>Abre la IA de video que usas (Veo, Kling, Sora, Hailuo, etc.).</li>
-      <li>Sube la imagen 1 (personaje) y, si aplica, la imagen 2 (producto).</li>
-      <li>Pega el prompt de la Escena 01 y genera. Repite con cada escena usando las mismas imágenes.</li>
-      <li>Une los clips en orden en CapCut o en el editor que prefieras.</li>
-    </ol>
-  </div>
-</div>
-
-<footer>PromptEscena · acceso exclusivo para compradores</footer>
-
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
-<script>
-/* ================== CONEXIÓN ================== */
-const SB_URL = 'https://eghgfxdplyrraugbrovg.supabase.co';
-const SB_KEY = 'sb_publishable_rMOyvnlSntpxbUF5PcNDZg_0c54Ntog';
-const sb = supabase.createClient(SB_URL, SB_KEY);
-
-/* ================== ESTADO ================== */
-const S = { gender:'f', format:'ugc' };
-const $ = id => document.getElementById(id);
-const NEEDS_PRODUCT = { ugc:true, pov:true, podcast:false, ad:true };
-
-/* ================== CONTADOR (solo para mostrar cuántas escenas) ================== */
-function countScenes(text, max){
-  text = text.replace(/\s+/g,' ').trim();
-  if(!text) return 0;
-  const words = text.split(' ');
-  let n = 1, cur = 0;
-  for(const w of words){
-    if(cur && cur + 1 + w.length > max){ n++; cur = w.length; } else cur += (cur?1:0) + w.length;
-  }
-  return n;
-}
-
-/* ================== ACCESO ================== */
-function show(id){
-  ['gLogin','gNoAccess','gLoading'].forEach(x=>$(x).classList.toggle('hidden', x!==id));
-  $('gate').classList.remove('hidden');
-}
-function msg(t, type){ const m=$('gMsg'); m.textContent=t||''; m.className='msg '+(type||''); }
-
-async function checkAccess(){
-  const { data:{ session } } = await sb.auth.getSession();
-  if(!session){ show('gLogin'); return; }
-  show('gLoading');
-  const email = (session.user.email||'').toLowerCase();
-  const { data, error } = await sb.from('compradores').select('activo').eq('email', email).maybeSingle();
-  if(error || !data || !data.activo){
-    $('gWho').textContent = email; show('gNoAccess'); return;
-  }
-  $('who').textContent = email;
-  $('gate').classList.add('hidden');
-}
-
-$('gSend').addEventListener('click', async ()=>{
-  const email = $('gEmail').value.trim().toLowerCase();
-  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg('Escribe un correo válido.','err'); return; }
-  $('gSend').disabled = true; msg('Enviando…');
-  const redirect = location.origin + location.pathname;
-  const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: redirect, shouldCreateUser:true } });
-  $('gSend').disabled = false;
-  if(error){
-    msg(/rate|limit|seconds/i.test(error.message) ? 'Espera un momento antes de pedir otro enlace.' : 'No pudimos enviar el correo. Intenta de nuevo.','err');
-    return;
-  }
-  msg('¡Listo! Revisa tu correo (y la carpeta de spam) y abre el enlace en este mismo dispositivo.','ok');
-  $('gCodeBox').classList.remove('hidden');
-});
-
-$('gVerify').addEventListener('click', async ()=>{
-  const email = $('gEmail').value.trim().toLowerCase();
-  const token = $('gCode').value.replace(/\D/g,'');
-  if(!email || token.length < 6){ msg('Escribe tu correo y el código.','err'); return; }
-  const { error } = await sb.auth.verifyOtp({ email, token, type:'email' });
-  if(error){ msg('Código inválido o vencido. Pide uno nuevo.','err'); return; }
-  checkAccess();
-});
-
-async function logout(){ await sb.auth.signOut(); $('gCodeBox').classList.add('hidden'); msg(''); show('gLogin'); }
-$('gOut').addEventListener('click', logout);
-$('logout').addEventListener('click', logout);
-sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_IN') checkAccess(); });
-
-/* ================== UI ================== */
-function segment(id,key,cb){
-  $(id).querySelectorAll('.opt').forEach(el=>{
-    el.addEventListener('click',()=>{
-      $(id).querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));
-      el.classList.add('on'); S[key]=el.dataset.v; cb&&cb(); save();
-    });
-  });
-}
-function setSeg(id,v){ $(id).querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x.dataset.v===v)); }
-
-function refreshFormat(){
-  const f = S.format;
-  $('podcastOpts').style.display = f==='podcast' ? 'block':'none';
-  $('envWrap').style.display = (f==='podcast'||f==='ad') ? 'none':'flex';
-  const needs = NEEDS_PRODUCT[f];
-  $('upProd').classList.toggle('hide',!needs);
-  $('prodFields').style.display = needs ? 'flex':'none';
-  $('imgHint').textContent = needs
-    ? 'En la IA de video, sube las imágenes en este mismo orden: 1 = personaje, 2 = producto.'
-    : 'En el podcast solo se usa la foto del personaje. Se mantendrán su encuadre y su ángulo.';
-  document.querySelector('.uploads').style.gridTemplateColumns = needs ? '1fr 1fr' : '1fr';
-}
-
-function bindUpload(id){
-  const box = $(id), inp = box.querySelector('input'), img = box.querySelector('img');
-  inp.addEventListener('change',()=>{
-    const f = inp.files[0]; if(!f) return;
-    const r = new FileReader();
-    r.onload = e => {
-      // reduz a foto para caber no armazenamento do navegador
-      const im = new Image();
-      im.onload = () => {
-        const k = Math.min(1, 480 / Math.max(im.width, im.height));
-        const c = document.createElement('canvas');
-        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
-        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
-        const small = c.toDataURL('image/jpeg', 0.8);
-        setImg(id, small);
-        try{ localStorage.setItem('pe_img_'+id, small); }catch(err){}
-      };
-      im.src = e.target.result;
+  <script>
+    /* ============================================================
+       CONFIGURACIÓN RÁPIDA — EDITA ESTOS VALORES ANTES DE PUBLICAR
+       ============================================================ */
+    const CONFIG = {
+      precio: "US$ 10",
+      linkCheckout: "https://pay.cakto.com.br/388wgwi",
+      diasGarantia: "7",
+      emailSoporte: "[EMAIL_SUPORTE]",
+      linkTerminos: "[LINK_TERMINOS]",
+      linkPrivacidad: "[LINK_PRIVACIDAD]"
     };
-    r.readAsDataURL(f);
-  });
-}
-function setImg(id, src){
-  const box = $(id), img = box.querySelector('img');
-  img.src = src; img.hidden = false; box.classList.add('has');
-}
-function loadImgs(){
-  ['upChar','upProd'].forEach(id=>{ try{ const v = localStorage.getItem('pe_img_'+id); if(v) setImg(id, v); }catch(e){} });
-}
 
-function updateCounter(){
-  const t = $('script').value;
-  const n = countScenes(t, +$('maxChars').value);
-  $('silentOpts').style.display = n ? 'none' : 'block';
-  $('counter').textContent = n
-    ? `${t.replace(/\s+/g,' ').trim().length} caracteres · ~${n} escena${n===1?'':'s'}`
-    : 'Sin guion: se generará una animación sin diálogo';
-}
+    // Solo agrega compras que hayan ocurrido realmente y que puedas comunicar.
+    // Cada objeto debe tener: nombre, pais y hace.
+    const VENTAS_REALES = [];
 
-let LAST = [];
-async function generate(){
-  const warn = $('warn'); warn.style.display='none';
-  const msgs = [];
-  if(!$('upChar').classList.contains('has')) msgs.push('Consejo: sube la foto del personaje para revisar la referencia (el prompt funciona igual).');
-  if(NEEDS_PRODUCT[S.format] && !$('upProd').classList.contains('has')) msgs.push('Consejo: sube la foto del producto para revisar la referencia.');
+    // Cambia a un número comprobable. Si es 0, el contador permanece oculto.
+    const VIDEOS_CREADOS = 0;
 
-  const { data:{ session } } = await sb.auth.getSession();
-  if(!session){ show('gLogin'); return; }
-
-  const btn = $('go'); btn.disabled = true; const label = btn.textContent; btn.textContent = 'Generando…';
-  let res, body;
-  try{
-    res = await fetch(SB_URL + '/functions/v1/generar', {
-      method:'POST',
-      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+session.access_token, 'apikey':SB_KEY },
-      body: JSON.stringify({
-        gender:S.gender, format:S.format, lang:$('lang').value, maxChars:+$('maxChars').value,
-        script:$('script').value, silentScenes:+$('silentScenes').value, keepEnv:$('keepEnv').checked,
-        prodName:$('prodName').value.trim(), guests:+$('guests').value, guestSide:$('guestSide').value
-      })
+    /* Aplicar datos editables a los textos y a todos los botones de compra. */
+    document.querySelectorAll('.checkout-link').forEach((link) => {
+      link.href = CONFIG.linkCheckout;
+      link.target = '_blank';
+      link.rel = 'noopener noreferrer';
     });
-    body = await res.json().catch(()=>({}));
-  }catch(e){ res = null; }
-  btn.disabled = false; btn.textContent = label;
-
-  if(!res){ msgs.push('Sin conexión. Revisa tu internet e intenta de nuevo.'); }
-  else if(res.status===401){ show('gLogin'); return; }
-  else if(res.status===403){ checkAccess(); return; }
-  else if(res.status===429){ msgs.push('Alcanzaste el límite diario de generaciones. Intenta de nuevo mañana.'); }
-  else if(!res.ok || !body.escenas){ msgs.push('Ocurrió un error al generar. Intenta de nuevo.'); }
-  if(msgs.length){ warn.innerHTML = msgs.join('<br>'); warn.style.display='block'; }
-  if(!res || !res.ok || !body.escenas) return;
-
-  LAST = body.escenas;
-  COPIED = [];
-  saveResult();
-  renderResults(true);
-}
-
-let COPIED = [];
-function saveResult(){
-  try{ localStorage.setItem('promptescena_result', JSON.stringify({ escenas:LAST, copied:COPIED, ts:Date.now() })); }catch(e){}
-}
-function loadResult(){
-  try{
-    const d = JSON.parse(localStorage.getItem('promptescena_result')||'null');
-    if(d && Array.isArray(d.escenas) && d.escenas.length){ LAST = d.escenas; COPIED = d.copied||[]; renderResults(false); }
-    // volta para o mesmo ponto da tela onde a pessoa estava
-    const y = +(localStorage.getItem('promptescena_scroll')||0);
-    if(y > 0) setTimeout(()=>window.scrollTo(0, y), 60);
-  }catch(e){}
-}
-function saveScroll(){ try{ localStorage.setItem('promptescena_scroll', String(Math.round(window.scrollY))); }catch(e){} }
-document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') saveScroll(); });
-window.addEventListener('pagehide', saveScroll);
-function renderResults(scroll){
-  const out = $('out'); out.innerHTML='';
-  LAST.forEach((s,i)=>{
-    const d = document.createElement('div'); d.className='scene';
-    d.innerHTML = `<div class="hd"><div><strong>Escena ${String(i+1).padStart(2,'0')} / ${String(LAST.length).padStart(2,'0')}</strong><br><span>${s.txt===null ? 'sin diálogo' : s.txt.length+' caracteres'} · ${s.takes} takes</span></div><button class="copy">Copiar</button></div>
-      <div class="fala"><em>DIÁLOGO</em></div><pre></pre>`;
-    d.querySelector('.fala').append(document.createTextNode(s.txt===null ? 'Animación sin diálogo' : s.txt));
-    d.querySelector('pre').textContent = s.prompt;
-    const b = d.querySelector('.copy');
-    if(COPIED.includes(i)){ b.textContent='✓ Copiada'; b.classList.add('was'); }
-    b.addEventListener('click',e=>{
-      copy(s.prompt,e.target,'✓ Copiada');
-      if(!COPIED.includes(i)){ COPIED.push(i); saveResult(); }
+    document.getElementById('offerPrice').textContent = CONFIG.precio;
+    document.getElementById('sealDays').textContent = CONFIG.diasGarantia;
+    document.getElementById('guaranteeDays').textContent = CONFIG.diasGarantia;
+    document.getElementById('supportEmail').href = 'mailto:' + CONFIG.emailSoporte;
+    document.querySelectorAll('.footer-links a')[0].href = CONFIG.linkTerminos;
+    document.querySelectorAll('.footer-links a')[1].href = CONFIG.linkPrivacidad;
+    /* Oculta los enlaces del pie que todavía no se configuraron. */
+    [CONFIG.linkTerminos, CONFIG.linkPrivacidad, CONFIG.emailSoporte].forEach((valor, i) => {
+      if (!valor || valor.includes('[')) document.querySelectorAll('.footer-links a')[i].style.display = 'none';
     });
-    out.append(d);
-  });
-  $('resultWrap').style.display='block';
-  if(scroll) $('resultWrap').scrollIntoView({behavior:'smooth'});
-}
-function newProject(){
-  if(!confirmNew()) return;
-  LAST = []; COPIED = [];
-  try{ localStorage.removeItem('promptescena_result'); localStorage.removeItem('pe_img_upChar'); localStorage.removeItem('pe_img_upProd'); }catch(e){}
-  $('script').value=''; $('prodName').value=''; save(); updateCounter();
-  ['upChar','upProd'].forEach(id=>{ const box=$(id), img=box.querySelector('img'); img.hidden=true; img.removeAttribute('src'); box.classList.remove('has'); box.querySelector('input').value=''; });
-  $('out').innerHTML=''; $('resultWrap').style.display='none';
-  window.scrollTo({top:0,behavior:'smooth'});
-}
-let newArmed = 0;
-function confirmNew(){
-  // confirmação com segundo toque (sem janela pop-up)
-  const b = $('newProj');
-  if(Date.now() - newArmed < 4000){ newArmed = 0; b.textContent='🆕 Nuevo proyecto'; return true; }
-  newArmed = Date.now(); b.textContent='Toca de nuevo para borrar todo';
-  setTimeout(()=>{ if(newArmed && Date.now()-newArmed>=4000){ b.textContent='🆕 Nuevo proyecto'; } }, 4100);
-  return false;
-}
+    document.getElementById('currentYear').textContent = new Date().getFullYear();
 
-function allText(){
-  return LAST.map((s,i)=>`===== ESCENA ${String(i+1).padStart(2,'0')} / ${String(LAST.length).padStart(2,'0')} =====\n\n${s.prompt}`).join('\n\n\n');
-}
-function copy(text,btn,after){
-  const done = ()=>{ const o=after||btn.textContent; btn.textContent='✓ Copiado'; btn.classList.add('done'); setTimeout(()=>{btn.textContent=o;btn.classList.remove('done'); if(after) btn.classList.add('was');},1600); };
-  if(navigator.clipboard && window.isSecureContext){
-    navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done));
-  } else fallback(text,done);
-}
-function fallback(text,done){
-  const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
-  document.body.append(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); done();
-}
+    /* Lazy-load de videos: el archivo se asigna solo cuando el video se acerca a la pantalla. */
+    (function setupLazyVideos() {
+      const videos = document.querySelectorAll('video.lazy-video');
+      function loadAndPlay(video) {
+        const source = video.querySelector('source[data-src]');
+        if (source && !source.src) {
+          source.src = source.dataset.src;
+          video.load();
+        }
+        const playPromise = video.play();
+        if (playPromise && typeof playPromise.catch === 'function') playPromise.catch(() => {});
+      }
+      if ('IntersectionObserver' in window) {
+        const observer = new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            const video = entry.target;
+            if (entry.isIntersecting) {
+              loadAndPlay(video);
+            } else if (video.currentSrc) {
+              video.pause();
+            }
+          });
+        }, { rootMargin: '180px 0px', threshold: 0.08 });
+        videos.forEach((video) => observer.observe(video));
+      } else {
+        videos.forEach(loadAndPlay);
+      }
+    })();
 
-function save(){
-  try{ localStorage.setItem('promptescena_state',JSON.stringify({
-    gender:S.gender,format:S.format,lang:$('lang').value,max:$('maxChars').value,script:$('script').value,
-    prod:$('prodName').value,env:$('keepEnv').checked,guests:$('guests').value,side:$('guestSide').value,scenes:$('silentScenes').value
-  })); }catch(e){}
-}
-function load(){
-  try{
-    const d = JSON.parse(localStorage.getItem('promptescena_state')||'null'); if(!d) return;
-    S.gender=d.gender||'f'; S.format=NEEDS_PRODUCT[d.format]!==undefined ? d.format : 'ugc';
-    setSeg('gender',S.gender); setSeg('format',S.format);
-    if([...$('lang').options].some(o=>o.value===d.lang)) $('lang').value=d.lang;
-    $('maxChars').value=d.max||'220'; $('script').value=d.script||'';
-    $('prodName').value=d.prod||''; $('keepEnv').checked=d.env!==false;
-    $('guests').value=d.guests||'2'; $('guestSide').value=d.side||'both'; $('silentScenes').value=d.scenes||'3';
-  }catch(e){}
-}
+    /* Botón de sonido independiente para cada video. */
+    document.querySelectorAll('.video-sound').forEach((button) => {
+      button.addEventListener('click', () => {
+        const video = button.closest('.video-shell').querySelector('video');
+        video.muted = !video.muted;
+        const active = !video.muted;
+        button.setAttribute('aria-pressed', String(active));
+        button.setAttribute('aria-label', active ? 'Silenciar video' : 'Activar sonido');
+        button.title = active ? 'Silenciar video' : 'Activar sonido';
+        button.innerHTML = active
+          ? '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="m16 9 5 6m0-6-5 6"/></svg>'
+          : '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 5 6 9H3v6h3l5 4z"/><path d="M15 9a5 5 0 0 1 0 6"/><path d="M18 6a9 9 0 0 1 0 12"/></svg>';
+        if (active && video.paused) video.play().catch(() => {});
+      });
+    });
 
-segment('gender','gender');
-segment('format','format',refreshFormat);
-bindUpload('upChar'); bindUpload('upProd');
-['script','maxChars','lang','prodName','keepEnv','guests','guestSide','silentScenes'].forEach(id=>{
-  $(id).addEventListener('input',()=>{updateCounter();save();});
-  $(id).addEventListener('change',()=>{updateCounter();save();});
-});
-$('go').addEventListener('click',generate);
-$('copyAll').addEventListener('click',e=>copy(allText(),e.target));
-$('dlTxt').addEventListener('click',()=>{
-  const blob=new Blob([allText()],{type:'text/plain;charset=utf-8'});
-  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='prompts-por-escena.txt'; a.click();
-  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-});
-$('newProj').addEventListener('click',newProject);
-load(); refreshFormat(); updateCounter(); loadImgs(); loadResult();
-checkAccess();
-</script>
+    /* Entradas suaves al hacer scroll. */
+    (function setupReveal() {
+      const items = document.querySelectorAll('.reveal');
+      if (!('IntersectionObserver' in window)) {
+        items.forEach((item) => item.classList.add('in-view'));
+        return;
+      }
+      const observer = new IntersectionObserver((entries, currentObserver) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('in-view');
+            currentObserver.unobserve(entry.target);
+          }
+        });
+      }, { threshold: 0.12 });
+      items.forEach((item) => observer.observe(item));
+    })();
+
+    /* Botón fijo de compra en celular después de avanzar por la página. */
+    (function setupStickyBuy() {
+      const sticky = document.getElementById('stickyBuy');
+      const update = () => {
+        const shouldShow = window.scrollY > 520 && window.innerWidth < 900;
+        sticky.classList.toggle('visible', shouldShow);
+      };
+      window.addEventListener('scroll', update, { passive: true });
+      window.addEventListener('resize', update);
+      update();
+    })();
+
+    /* FAQ accesible: una pregunta abierta a la vez. */
+    document.querySelectorAll('.faq-question').forEach((button) => {
+      button.addEventListener('click', () => {
+        const item = button.closest('.faq-item');
+        const willOpen = !item.classList.contains('open');
+        document.querySelectorAll('.faq-item').forEach((other) => {
+          other.classList.remove('open');
+          other.querySelector('.faq-question').setAttribute('aria-expanded', 'false');
+        });
+        if (willOpen) {
+          item.classList.add('open');
+          button.setAttribute('aria-expanded', 'true');
+        }
+      });
+    });
+
+    /* Prueba social opcional: ocultar contador si no hay cifra real. */
+    (function setupVideoCounter() {
+      if (Number.isFinite(VIDEOS_CREADOS) && VIDEOS_CREADOS > 0) {
+        document.getElementById('videoCounterNumber').textContent = VIDEOS_CREADOS.toLocaleString('es');
+        document.getElementById('videoCounter').classList.add('is-visible');
+      }
+    })();
+
+    /* Notificación de compra: no aparece mientras VENTAS_REALES esté vacía. */
+    (function setupRealSalesNotifications() {
+      if (!Array.isArray(VENTAS_REALES) || VENTAS_REALES.length === 0) return;
+      const toast = document.getElementById('salesToast');
+      let index = 0;
+      function showSale() {
+        const sale = VENTAS_REALES[index % VENTAS_REALES.length];
+        if (!sale || !sale.nombre || !sale.pais || !sale.hace) return;
+        toast.replaceChildren();
+        const strong = document.createElement('strong');
+        strong.textContent = sale.nombre + ' de ' + sale.pais;
+        const line = document.createElement('div');
+        line.textContent = 'acaba de comprar · ' + sale.hace;
+        toast.append(strong, line);
+        toast.classList.add('show');
+        window.setTimeout(() => toast.classList.remove('show'), 5200);
+        index += 1;
+      }
+      window.setTimeout(showSale, 6500);
+      window.setInterval(showSale, 18000);
+    })();
+  </script>
 </body>
 </html>

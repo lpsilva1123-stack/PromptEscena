@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>PromptEscena — Prompts de video con IA: UGC, POV, Podcast y Anuncios</title>
+<style>
+  :root{
+    --bg:#0e0f13; --card:#171920; --card2:#1f222b; --line:#2b2f3a;
+    --txt:#eef0f5; --mute:#9aa1b2; --acc:#ff3d6e; --acc2:#ffb13d; --ok:#33d17a;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--txt);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;line-height:1.45;padding:16px;max-width:860px;margin:0 auto}
+  header{text-align:center;padding:18px 0 22px}
+  header h1{font-size:1.6rem;letter-spacing:-.02em}
+  header h1 span{background:linear-gradient(90deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  header p{color:var(--mute);font-size:.92rem;margin-top:6px}
+  .card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:16px;margin-bottom:14px}
+  .step{display:flex;align-items:center;gap:10px;font-weight:700;margin-bottom:12px}
+  .step b{background:var(--acc);color:#fff;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;font-size:.85rem;flex:none}
+  .seg{display:grid;gap:8px}
+  .seg.c2{grid-template-columns:1fr 1fr}
+  .seg.c4{grid-template-columns:1fr 1fr}
+  @media(min-width:620px){.seg.c4{grid-template-columns:repeat(4,1fr)}}
+  .opt{background:var(--card2);border:1.5px solid var(--line);border-radius:10px;padding:11px 8px;text-align:center;cursor:pointer;user-select:none;font-weight:600;font-size:.95rem}
+  .opt small{display:block;font-weight:400;color:var(--mute);font-size:.75rem;margin-top:2px}
+  .opt.on{border-color:var(--acc);background:#2a1620}
+  .uploads{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+  .up{position:relative;background:var(--card2);border:1.5px dashed var(--line);border-radius:12px;aspect-ratio:9/12;display:grid;place-items:center;text-align:center;cursor:pointer;overflow:hidden;padding:8px}
+  .up img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .up .lbl{position:relative;z-index:1;font-size:.85rem;color:var(--mute)}
+  .up .tag{position:absolute;top:8px;left:8px;z-index:2;background:rgba(0,0,0,.7);padding:3px 8px;border-radius:20px;font-size:.72rem;font-weight:700}
+  .up.has .lbl{display:none}
+  .up input{display:none}
+  .up.hide{display:none}
+  label.f{display:block;font-size:.85rem;color:var(--mute);margin:12px 0 6px}
+  input[type=text],select,textarea{width:100%;background:var(--card2);border:1px solid var(--line);color:var(--txt);border-radius:10px;padding:11px;font-size:1rem;font-family:inherit}
+  textarea{min-height:190px;resize:vertical}
+  .row{display:flex;gap:10px;flex-wrap:wrap}
+  .row>div{flex:1;min-width:150px}
+  .check{display:flex;gap:10px;align-items:flex-start;margin-top:12px;font-size:.92rem;cursor:pointer}
+  .check input{margin-top:3px;width:18px;height:18px;accent-color:var(--acc)}
+  .counter{font-size:.8rem;color:var(--mute);margin-top:6px;text-align:right}
+  .btn{display:block;width:100%;border:0;border-radius:12px;padding:15px;font-size:1.05rem;font-weight:800;cursor:pointer;color:#fff;background:linear-gradient(90deg,var(--acc),#ff6a3d)}
+  .btn.sec{background:var(--card2);border:1px solid var(--line);font-size:.92rem;padding:11px;font-weight:600}
+  .btns{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:10px 0 14px}
+  .hint{font-size:.82rem;color:var(--mute);margin-top:8px}
+  .warn{background:#2b2210;border:1px solid #5c4a1c;color:#ffd892;border-radius:10px;padding:10px;font-size:.85rem;margin-top:10px;display:none}
+  .scene{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:12px;overflow:hidden}
+  .scene .hd{display:flex;justify-content:space-between;align-items:center;padding:12px 14px;background:var(--card2);gap:8px}
+  .scene .hd strong{font-size:.95rem}
+  .scene .hd span{font-size:.75rem;color:var(--mute)}
+  .scene .fala{padding:12px 14px;border-bottom:1px solid var(--line);font-size:.92rem}
+  .scene .fala em{color:var(--acc2);font-style:normal;font-weight:700;font-size:.72rem;display:block;margin-bottom:3px;letter-spacing:.05em}
+  .scene pre{white-space:pre-wrap;word-wrap:break-word;font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.78rem;padding:12px 14px;max-height:260px;overflow:auto;color:#cfd3de}
+  .copy{border:0;background:var(--acc);color:#fff;border-radius:8px;padding:8px 12px;font-weight:700;cursor:pointer;font-size:.82rem;flex:none}
+  .copy.done{background:var(--ok)}
+  .copy.was{background:#1f3a2a;color:#8ff0b5}
+  #out:empty{display:none}
+  .howto{font-size:.85rem;color:var(--mute)}
+  .howto li{margin:4px 0 4px 18px}
+  footer{text-align:center;color:var(--mute);font-size:.75rem;padding:20px 0}
+  .gate{position:fixed;inset:0;background:var(--bg);z-index:50;display:flex;align-items:center;justify-content:center;padding:16px}
+  .gate .card{width:100%;max-width:420px}
+  .gate h2{font-size:1.3rem;margin-bottom:6px}
+  .gate p{color:var(--mute);font-size:.9rem;margin-bottom:12px}
+  .gate .msg{font-size:.88rem;margin-top:10px;min-height:1.2em}
+  .gate .msg.err{color:#ff8a8a}.gate .msg.ok{color:var(--ok)}
+  .gate a{color:var(--acc2)}
+  .userbar{display:flex;justify-content:space-between;align-items:center;font-size:.8rem;color:var(--mute);margin-bottom:12px;gap:8px}
+  .userbar button{background:none;border:1px solid var(--line);color:var(--mute);border-radius:8px;padding:5px 10px;cursor:pointer;font-size:.78rem}
+  .hidden{display:none!important}
+</style>
+</head>
+<body>
+
+<div class="gate" id="gate">
+  <div class="card">
+    <div id="gLogin">
+      <h2>Prompt<span style="color:var(--acc)">Escena</span></h2>
+      <p>Ingresa con el correo que usaste en tu compra. Te enviaremos un enlace de acceso.</p>
+      <input type="text" id="gEmail" inputmode="email" autocomplete="email" placeholder="tu@correo.com">
+      <div style="margin-top:12px"><button class="btn" id="gSend">Enviar enlace de acceso</button></div>
+      <div id="gCodeBox" class="hidden">
+        <label class="f">¿Recibiste un código de 6 dígitos? Escríbelo aquí:</label>
+        <input type="text" id="gCode" inputmode="numeric" maxlength="10" placeholder="123456">
+        <div style="margin-top:10px"><button class="btn sec" id="gVerify">Entrar con el código</button></div>
+      </div>
+      <div class="msg" id="gMsg"></div>
+    </div>
+    <div id="gNoAccess" class="hidden">
+      <h2>Acceso no encontrado</h2>
+      <p>El correo <b id="gWho"></b> no tiene una compra activa de PromptEscena.</p>
+      <p>Si ya compraste, entra con el mismo correo de la compra o escríbenos a soporte.</p>
+      <button class="btn sec" id="gOut">Usar otro correo</button>
+    </div>
+    <div id="gLoading" class="hidden"><p>Cargando…</p></div>
+  </div>
+</div>
+
+<header>
+  <h1>Prompt<span>Escena</span></h1>
+  <p>Elige el formato, pega tu guion (o no) y recibe los prompts listos, escena por escena, para crear videos ultrarrealistas con IA.</p>
+</header>
+
+<div class="userbar"><span id="who"></span><button id="logout">Cerrar sesión</button></div>
+
+<!-- 1. PERSONAGEM -->
+<div class="card">
+  <div class="step"><b>1</b> Personaje</div>
+  <div class="seg c2" id="gender">
+    <div class="opt on" data-v="f">👩 Mujer</div>
+    <div class="opt" data-v="m">👨 Hombre</div>
+  </div>
+</div>
+
+<!-- 2. FORMATO -->
+<div class="card">
+  <div class="step"><b>2</b> Formato del video</div>
+  <div class="seg c4" id="format">
+    <div class="opt on" data-v="ugc">UGC<small>cortes dinámicos</small></div>
+    <div class="opt" data-v="pov">POV<small>primera persona</small></div>
+    <div class="opt" data-v="podcast">Podcast<small>cámara fija</small></div>
+    <div class="opt" data-v="ad">Anuncio<small>enfoque en el producto</small></div>
+  </div>
+
+  <div id="podcastOpts" style="display:none">
+    <div class="row">
+      <div>
+        <label class="f">Invitados (fuera de cámara)</label>
+        <select id="guests">
+          <option value="1">1 invitado</option>
+          <option value="2" selected>2 invitados</option>
+          <option value="3">3 invitados</option>
+        </select>
+      </div>
+      <div>
+        <label class="f">Posición de los invitados</label>
+        <select id="guestSide">
+          <option value="both" selected>A ambos lados</option>
+          <option value="left">A la izquierda</option>
+          <option value="right">A la derecha</option>
+        </select>
+      </div>
+    </div>
+  </div>
+
+  <label class="check" id="envWrap">
+    <input type="checkbox" id="keepEnv" checked>
+    <span>Mantener el ambiente de la foto del personaje (mismo cuarto, muebles, colores y luz)</span>
+  </label>
+</div>
+
+<!-- 3. IMAGENS -->
+<div class="card">
+  <div class="step"><b>3</b> Imágenes de referencia</div>
+  <div class="uploads">
+    <label class="up" id="upChar">
+      <span class="tag">Imagen 1</span>
+      <img alt="" hidden>
+      <span class="lbl">📷<br>Toca para subir la foto del <b>personaje</b></span>
+      <input type="file" accept="image/*">
+    </label>
+    <label class="up" id="upProd">
+      <span class="tag">Imagen 2</span>
+      <img alt="" hidden>
+      <span class="lbl">📦<br>Toca para subir la foto del <b>producto</b></span>
+      <input type="file" accept="image/*">
+    </label>
+  </div>
+  <p class="hint" id="imgHint">En la IA de video, sube las imágenes en este mismo orden: 1 = personaje, 2 = producto.</p>
+
+  <div class="row" id="prodFields">
+    <div>
+      <label class="f">Nombre del producto (opcional)</label>
+      <input type="text" id="prodName" placeholder="Ej.: hand grip ajustable 5–60 kg">
+    </div>
+  </div>
+</div>
+
+<!-- 4. ROTEIRO -->
+<div class="card">
+  <div class="step"><b>4</b> Guion <span style="font-weight:400;color:var(--mute);font-size:.85rem">(opcional)</span></div>
+  <div class="row">
+    <div>
+      <label class="f">Idioma del diálogo</label>
+      <select id="lang">
+        <option value="es419" selected>Español neutro (Latinoamérica)</option>
+        <option value="esMX">Español (México)</option>
+        <option value="esCO">Español (Colombia)</option>
+        <option value="esAR">Español (Argentina)</option>
+        <option value="esCL">Español (Chile)</option>
+        <option value="esES">Español (España)</option>
+        <option value="en">English (US)</option>
+      </select>
+    </div>
+    <div>
+      <label class="f">Máx. de caracteres por escena</label>
+      <select id="maxChars">
+        <option value="150">150</option>
+        <option value="180">180</option>
+        <option value="220" selected>220</option>
+      </select>
+    </div>
+  </div>
+  <label class="f">Pega el guion completo (solo el diálogo, sin subtítulos). Déjalo vacío para una animación sin diálogo.</label>
+  <textarea id="script" placeholder="Chicos, tenía que mostrarles esto..."></textarea>
+  <div class="counter" id="counter">0 caracteres · 0 escenas</div>
+  <div id="silentOpts">
+    <label class="f">Sin guion: ¿cuántas escenas de animación generar?</label>
+    <select id="silentScenes">
+      <option value="1">1 escena</option><option value="2">2 escenas</option><option value="3" selected>3 escenas</option>
+      <option value="4">4 escenas</option><option value="5">5 escenas</option><option value="6">6 escenas</option>
+    </select>
+  </div>
+  <div class="warn" id="warn"></div>
+  <div style="margin-top:14px"><button class="btn" id="go">⚡ Generar prompts por escena</button></div>
+</div>
+
+<!-- RESULTADO -->
+<div id="resultWrap" style="display:none">
+  <div class="btns">
+    <button class="btn sec" id="copyAll">📋 Copiar todos</button>
+    <button class="btn sec" id="dlTxt">⬇️ Descargar .txt</button>
+    <button class="btn sec" id="newProj" style="grid-column:1/-1">🆕 Nuevo proyecto</button>
+  </div>
+  <p class="hint" style="margin:-4px 0 12px">Tu proyecto se guarda solo en este dispositivo. Puedes salir a pegar el prompt y volver: todo seguirá aquí.</p>
+  <div id="out"></div>
+  <div class="card howto">
+    <div class="step"><b>✓</b> Cómo usarlo en la IA de video</div>
+    <ol>
+      <li>Abre la IA de video que usas (Veo, Kling, Sora, Hailuo, etc.).</li>
+      <li>Sube la imagen 1 (personaje) y, si aplica, la imagen 2 (producto).</li>
+      <li>Pega el prompt de la Escena 01 y genera. Repite con cada escena usando las mismas imágenes.</li>
+      <li>Une los clips en orden en CapCut o en el editor que prefieras.</li>
+    </ol>
+  </div>
+</div>
+
+<footer>PromptEscena · acceso exclusivo para compradores</footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script>
+/* ================== CONEXIÓN ================== */
+const SB_URL = 'https://eghgfxdplyrraugbrovg.supabase.co';
+const SB_KEY = 'sb_publishable_rMOyvnlSntpxbUF5PcNDZg_0c54Ntog';
+const sb = supabase.createClient(SB_URL, SB_KEY);
+
+/* ================== ESTADO ================== */
+const S = { gender:'f', format:'ugc' };
+const $ = id => document.getElementById(id);
+const NEEDS_PRODUCT = { ugc:true, pov:true, podcast:false, ad:true };
+
+/* ================== CONTADOR (solo para mostrar cuántas escenas) ================== */
+function countScenes(text, max){
+  text = text.replace(/\s+/g,' ').trim();
+  if(!text) return 0;
+  const words = text.split(' ');
+  let n = 1, cur = 0;
+  for(const w of words){
+    if(cur && cur + 1 + w.length > max){ n++; cur = w.length; } else cur += (cur?1:0) + w.length;
+  }
+  return n;
+}
+
+/* ================== ACCESO ================== */
+function show(id){
+  ['gLogin','gNoAccess','gLoading'].forEach(x=>$(x).classList.toggle('hidden', x!==id));
+  $('gate').classList.remove('hidden');
+}
+function msg(t, type){ const m=$('gMsg'); m.textContent=t||''; m.className='msg '+(type||''); }
+
+async function checkAccess(){
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ show('gLogin'); return; }
+  show('gLoading');
+  const email = (session.user.email||'').toLowerCase();
+  const { data, error } = await sb.from('compradores').select('activo').eq('email', email).maybeSingle();
+  if(error || !data || !data.activo){
+    $('gWho').textContent = email; show('gNoAccess'); return;
+  }
+  $('who').textContent = email;
+  $('gate').classList.add('hidden');
+}
+
+$('gSend').addEventListener('click', async ()=>{
+  const email = $('gEmail').value.trim().toLowerCase();
+  if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ msg('Escribe un correo válido.','err'); return; }
+  $('gSend').disabled = true; msg('Enviando…');
+  const redirect = location.origin + location.pathname;
+  const { error } = await sb.auth.signInWithOtp({ email, options:{ emailRedirectTo: redirect, shouldCreateUser:true } });
+  $('gSend').disabled = false;
+  if(error){
+    msg(/rate|limit|seconds/i.test(error.message) ? 'Espera un momento antes de pedir otro enlace.' : 'No pudimos enviar el correo. Intenta de nuevo.','err');
+    return;
+  }
+  msg('¡Listo! Revisa tu correo (y la carpeta de spam) y abre el enlace en este mismo dispositivo.','ok');
+  $('gCodeBox').classList.remove('hidden');
+});
+
+$('gVerify').addEventListener('click', async ()=>{
+  const email = $('gEmail').value.trim().toLowerCase();
+  const token = $('gCode').value.replace(/\D/g,'');
+  if(!email || token.length < 6){ msg('Escribe tu correo y el código.','err'); return; }
+  const { error } = await sb.auth.verifyOtp({ email, token, type:'email' });
+  if(error){ msg('Código inválido o vencido. Pide uno nuevo.','err'); return; }
+  checkAccess();
+});
+
+async function logout(){ await sb.auth.signOut(); $('gCodeBox').classList.add('hidden'); msg(''); show('gLogin'); }
+$('gOut').addEventListener('click', logout);
+$('logout').addEventListener('click', logout);
+sb.auth.onAuthStateChange((ev)=>{ if(ev==='SIGNED_IN') checkAccess(); });
+
+/* ================== UI ================== */
+function segment(id,key,cb){
+  $(id).querySelectorAll('.opt').forEach(el=>{
+    el.addEventListener('click',()=>{
+      $(id).querySelectorAll('.opt').forEach(x=>x.classList.remove('on'));
+      el.classList.add('on'); S[key]=el.dataset.v; cb&&cb(); save();
+    });
+  });
+}
+function setSeg(id,v){ $(id).querySelectorAll('.opt').forEach(x=>x.classList.toggle('on',x.dataset.v===v)); }
+
+function refreshFormat(){
+  const f = S.format;
+  $('podcastOpts').style.display = f==='podcast' ? 'block':'none';
+  $('envWrap').style.display = (f==='podcast'||f==='ad') ? 'none':'flex';
+  const needs = NEEDS_PRODUCT[f];
+  $('upProd').classList.toggle('hide',!needs);
+  $('prodFields').style.display = needs ? 'flex':'none';
+  $('imgHint').textContent = needs
+    ? 'En la IA de video, sube las imágenes en este mismo orden: 1 = personaje, 2 = producto.'
+    : 'En el podcast solo se usa la foto del personaje. Se mantendrán su encuadre y su ángulo.';
+  document.querySelector('.uploads').style.gridTemplateColumns = needs ? '1fr 1fr' : '1fr';
+}
+
+function bindUpload(id){
+  const box = $(id), inp = box.querySelector('input'), img = box.querySelector('img');
+  inp.addEventListener('change',()=>{
+    const f = inp.files[0]; if(!f) return;
+    const r = new FileReader();
+    r.onload = e => {
+      // reduz a foto para caber no armazenamento do navegador
+      const im = new Image();
+      im.onload = () => {
+        const k = Math.min(1, 480 / Math.max(im.width, im.height));
+        const c = document.createElement('canvas');
+        c.width = Math.round(im.width * k); c.height = Math.round(im.height * k);
+        c.getContext('2d').drawImage(im, 0, 0, c.width, c.height);
+        const small = c.toDataURL('image/jpeg', 0.8);
+        setImg(id, small);
+        try{ localStorage.setItem('pe_img_'+id, small); }catch(err){}
+      };
+      im.src = e.target.result;
+    };
+    r.readAsDataURL(f);
+  });
+}
+function setImg(id, src){
+  const box = $(id), img = box.querySelector('img');
+  img.src = src; img.hidden = false; box.classList.add('has');
+}
+function loadImgs(){
+  ['upChar','upProd'].forEach(id=>{ try{ const v = localStorage.getItem('pe_img_'+id); if(v) setImg(id, v); }catch(e){} });
+}
+
+function updateCounter(){
+  const t = $('script').value;
+  const n = countScenes(t, +$('maxChars').value);
+  $('silentOpts').style.display = n ? 'none' : 'block';
+  $('counter').textContent = n
+    ? `${t.replace(/\s+/g,' ').trim().length} caracteres · ~${n} escena${n===1?'':'s'}`
+    : 'Sin guion: se generará una animación sin diálogo';
+}
+
+let LAST = [];
+async function generate(){
+  const warn = $('warn'); warn.style.display='none';
+  const msgs = [];
+  if(!$('upChar').classList.contains('has')) msgs.push('Consejo: sube la foto del personaje para revisar la referencia (el prompt funciona igual).');
+  if(NEEDS_PRODUCT[S.format] && !$('upProd').classList.contains('has')) msgs.push('Consejo: sube la foto del producto para revisar la referencia.');
+
+  const { data:{ session } } = await sb.auth.getSession();
+  if(!session){ show('gLogin'); return; }
+
+  const btn = $('go'); btn.disabled = true; const label = btn.textContent; btn.textContent = 'Generando…';
+  let res, body;
+  try{
+    res = await fetch(SB_URL + '/functions/v1/generar', {
+      method:'POST',
+      headers:{ 'Content-Type':'application/json', 'Authorization':'Bearer '+session.access_token, 'apikey':SB_KEY },
+      body: JSON.stringify({
+        gender:S.gender, format:S.format, lang:$('lang').value, maxChars:+$('maxChars').value,
+        script:$('script').value, silentScenes:+$('silentScenes').value, keepEnv:$('keepEnv').checked,
+        prodName:$('prodName').value.trim(), guests:+$('guests').value, guestSide:$('guestSide').value
+      })
+    });
+    body = await res.json().catch(()=>({}));
+  }catch(e){ res = null; }
+  btn.disabled = false; btn.textContent = label;
+
+  if(!res){ msgs.push('Sin conexión. Revisa tu internet e intenta de nuevo.'); }
+  else if(res.status===401){ show('gLogin'); return; }
+  else if(res.status===403){ checkAccess(); return; }
+  else if(res.status===429){ msgs.push('Alcanzaste el límite diario de generaciones. Intenta de nuevo mañana.'); }
+  else if(!res.ok || !body.escenas){ msgs.push('Ocurrió un error al generar. Intenta de nuevo.'); }
+  if(msgs.length){ warn.innerHTML = msgs.join('<br>'); warn.style.display='block'; }
+  if(!res || !res.ok || !body.escenas) return;
+
+  LAST = body.escenas;
+  COPIED = [];
+  saveResult();
+  renderResults(true);
+}
+
+let COPIED = [];
+function saveResult(){
+  try{ localStorage.setItem('promptescena_result', JSON.stringify({ escenas:LAST, copied:COPIED, ts:Date.now() })); }catch(e){}
+}
+function loadResult(){
+  try{
+    const d = JSON.parse(localStorage.getItem('promptescena_result')||'null');
+    if(d && Array.isArray(d.escenas) && d.escenas.length){ LAST = d.escenas; COPIED = d.copied||[]; renderResults(false); }
+    // volta para o mesmo ponto da tela onde a pessoa estava
+    const y = +(localStorage.getItem('promptescena_scroll')||0);
+    if(y > 0) setTimeout(()=>window.scrollTo(0, y), 60);
+  }catch(e){}
+}
+function saveScroll(){ try{ localStorage.setItem('promptescena_scroll', String(Math.round(window.scrollY))); }catch(e){} }
+document.addEventListener('visibilitychange', ()=>{ if(document.visibilityState==='hidden') saveScroll(); });
+window.addEventListener('pagehide', saveScroll);
+function renderResults(scroll){
+  const out = $('out'); out.innerHTML='';
+  LAST.forEach((s,i)=>{
+    const d = document.createElement('div'); d.className='scene';
+    d.innerHTML = `<div class="hd"><div><strong>Escena ${String(i+1).padStart(2,'0')} / ${String(LAST.length).padStart(2,'0')}</strong><br><span>${s.txt===null ? 'sin diálogo' : s.txt.length+' caracteres'} · ${s.takes} takes</span></div><button class="copy">Copiar</button></div>
+      <div class="fala"><em>DIÁLOGO</em></div><pre></pre>`;
+    d.querySelector('.fala').append(document.createTextNode(s.txt===null ? 'Animación sin diálogo' : s.txt));
+    d.querySelector('pre').textContent = s.prompt;
+    const b = d.querySelector('.copy');
+    if(COPIED.includes(i)){ b.textContent='✓ Copiada'; b.classList.add('was'); }
+    b.addEventListener('click',e=>{
+      copy(s.prompt,e.target,'✓ Copiada');
+      if(!COPIED.includes(i)){ COPIED.push(i); saveResult(); }
+    });
+    out.append(d);
+  });
+  $('resultWrap').style.display='block';
+  if(scroll) $('resultWrap').scrollIntoView({behavior:'smooth'});
+}
+function newProject(){
+  if(!confirmNew()) return;
+  LAST = []; COPIED = [];
+  try{ localStorage.removeItem('promptescena_result'); localStorage.removeItem('pe_img_upChar'); localStorage.removeItem('pe_img_upProd'); }catch(e){}
+  $('script').value=''; $('prodName').value=''; save(); updateCounter();
+  ['upChar','upProd'].forEach(id=>{ const box=$(id), img=box.querySelector('img'); img.hidden=true; img.removeAttribute('src'); box.classList.remove('has'); box.querySelector('input').value=''; });
+  $('out').innerHTML=''; $('resultWrap').style.display='none';
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+let newArmed = 0;
+function confirmNew(){
+  // confirmação com segundo toque (sem janela pop-up)
+  const b = $('newProj');
+  if(Date.now() - newArmed < 4000){ newArmed = 0; b.textContent='🆕 Nuevo proyecto'; return true; }
+  newArmed = Date.now(); b.textContent='Toca de nuevo para borrar todo';
+  setTimeout(()=>{ if(newArmed && Date.now()-newArmed>=4000){ b.textContent='🆕 Nuevo proyecto'; } }, 4100);
+  return false;
+}
+
+function allText(){
+  return LAST.map((s,i)=>`===== ESCENA ${String(i+1).padStart(2,'0')} / ${String(LAST.length).padStart(2,'0')} =====\n\n${s.prompt}`).join('\n\n\n');
+}
+function copy(text,btn,after){
+  const done = ()=>{ const o=after||btn.textContent; btn.textContent='✓ Copiado'; btn.classList.add('done'); setTimeout(()=>{btn.textContent=o;btn.classList.remove('done'); if(after) btn.classList.add('was');},1600); };
+  if(navigator.clipboard && window.isSecureContext){
+    navigator.clipboard.writeText(text).then(done).catch(()=>fallback(text,done));
+  } else fallback(text,done);
+}
+function fallback(text,done){
+  const ta=document.createElement('textarea'); ta.value=text; ta.style.position='fixed'; ta.style.opacity='0';
+  document.body.append(ta); ta.select(); try{document.execCommand('copy');}catch(e){} ta.remove(); done();
+}
+
+function save(){
+  try{ localStorage.setItem('promptescena_state',JSON.stringify({
+    gender:S.gender,format:S.format,lang:$('lang').value,max:$('maxChars').value,script:$('script').value,
+    prod:$('prodName').value,env:$('keepEnv').checked,guests:$('guests').value,side:$('guestSide').value,scenes:$('silentScenes').value
+  })); }catch(e){}
+}
+function load(){
+  try{
+    const d = JSON.parse(localStorage.getItem('promptescena_state')||'null'); if(!d) return;
+    S.gender=d.gender||'f'; S.format=NEEDS_PRODUCT[d.format]!==undefined ? d.format : 'ugc';
+    setSeg('gender',S.gender); setSeg('format',S.format);
+    if([...$('lang').options].some(o=>o.value===d.lang)) $('lang').value=d.lang;
+    $('maxChars').value=d.max||'220'; $('script').value=d.script||'';
+    $('prodName').value=d.prod||''; $('keepEnv').checked=d.env!==false;
+    $('guests').value=d.guests||'2'; $('guestSide').value=d.side||'both'; $('silentScenes').value=d.scenes||'3';
+  }catch(e){}
+}
+
+segment('gender','gender');
+segment('format','format',refreshFormat);
+bindUpload('upChar'); bindUpload('upProd');
+['script','maxChars','lang','prodName','keepEnv','guests','guestSide','silentScenes'].forEach(id=>{
+  $(id).addEventListener('input',()=>{updateCounter();save();});
+  $(id).addEventListener('change',()=>{updateCounter();save();});
+});
+$('go').addEventListener('click',generate);
+$('copyAll').addEventListener('click',e=>copy(allText(),e.target));
+$('dlTxt').addEventListener('click',()=>{
+  const blob=new Blob([allText()],{type:'text/plain;charset=utf-8'});
+  const a=document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='prompts-por-escena.txt'; a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+});
+$('newProj').addEventListener('click',newProject);
+load(); refreshFormat(); updateCounter(); loadImgs(); loadResult();
+checkAccess();
+</script>
+</body>
+</html>
