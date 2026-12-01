@@ -663,10 +663,6 @@
       linkPrivacidad: "[LINK_PRIVACIDAD]"
     };
 
-    // Solo agrega compras que hayan ocurrido realmente y que puedas comunicar.
-    // Cada objeto debe tener: nombre, pais y hace.
-    const VENTAS_REALES = [];
-
     // Cambia a un número comprobable. Si es 0, el contador permanece oculto.
     const VIDEOS_CREADOS = 0;
 
@@ -791,26 +787,45 @@
       }
     })();
 
-    /* Notificación de compra: no aparece mientras VENTAS_REALES esté vacía. */
+    /* Notificación de compra REAL: lee las ventas aprobadas en Cakto (últimos 7 días).
+       Solo primer nombre y país. Si no hay ventas, no aparece nada. */
     (function setupRealSalesNotifications() {
-      if (!Array.isArray(VENTAS_REALES) || VENTAS_REALES.length === 0) return;
-      const toast = document.getElementById('salesToast');
-      let index = 0;
-      function showSale() {
-        const sale = VENTAS_REALES[index % VENTAS_REALES.length];
-        if (!sale || !sale.nombre || !sale.pais || !sale.hace) return;
-        toast.replaceChildren();
-        const strong = document.createElement('strong');
-        strong.textContent = sale.nombre + ' de ' + sale.pais;
-        const line = document.createElement('div');
-        line.textContent = 'acaba de comprar · ' + sale.hace;
-        toast.append(strong, line);
-        toast.classList.add('show');
-        window.setTimeout(() => toast.classList.remove('show'), 5200);
-        index += 1;
+      const SB_URL = 'https://eghgfxdplyrraugbrovg.supabase.co';
+      const SB_KEY = 'sb_publishable_rMOyvnlSntpxbUF5PcNDZg_0c54Ntog';
+      const PAISES = { MX:'México', CO:'Colombia', AR:'Argentina', CL:'Chile', PE:'Perú', EC:'Ecuador', ES:'España',
+        BO:'Bolivia', UY:'Uruguay', PY:'Paraguay', VE:'Venezuela', GT:'Guatemala', CR:'Costa Rica', PA:'Panamá',
+        DO:'República Dominicana', SV:'El Salvador', HN:'Honduras', NI:'Nicaragua', US:'Estados Unidos', BR:'Brasil' };
+      const hace = (iso) => {
+        const min = Math.max(1, Math.round((Date.now() - new Date(iso).getTime()) / 60000));
+        if (min < 60) return 'hace ' + min + (min === 1 ? ' minuto' : ' minutos');
+        const h = Math.round(min / 60);
+        if (h < 24) return 'hace ' + h + (h === 1 ? ' hora' : ' horas');
+        const d = Math.round(h / 24);
+        return 'hace ' + d + (d === 1 ? ' día' : ' días');
+      };
+      function start(ventas) {
+        if (!ventas.length) return;
+        const toast = document.getElementById('salesToast');
+        let index = 0;
+        function showSale() {
+          const v = ventas[index % ventas.length];
+          index += 1;
+          const pais = v.pais ? (PAISES[String(v.pais).toUpperCase()] || v.pais) : '';
+          toast.replaceChildren();
+          const strong = document.createElement('strong');
+          strong.textContent = pais ? v.nombre + ' de ' + pais : v.nombre;
+          const line = document.createElement('div');
+          line.textContent = 'se unió a PromptEscena · ' + hace(v.creado_en);
+          toast.append(strong, line);
+          toast.classList.add('show');
+          window.setTimeout(() => toast.classList.remove('show'), 5200);
+        }
+        window.setTimeout(showSale, 6500);
+        window.setInterval(showSale, 18000);
       }
-      window.setTimeout(showSale, 6500);
-      window.setInterval(showSale, 18000);
+      fetch(SB_URL + '/rest/v1/ventas?select=nombre,pais,creado_en&order=creado_en.desc&limit=15', {
+        headers: { apikey: SB_KEY }
+      }).then((r) => r.ok ? r.json() : []).then((rows) => start(Array.isArray(rows) ? rows : [])).catch(() => {});
     })();
   </script>
 </body>
