@@ -129,6 +129,7 @@
       <div>
         <label class="f">Invitados (fuera de cámara)</label>
         <select id="guests">
+          <option value="0">Sin invitado</option>
           <option value="1">1 invitado</option>
           <option value="2" selected>2 invitados</option>
           <option value="3">3 invitados</option>
@@ -140,6 +141,7 @@
           <option value="both" selected>A ambos lados</option>
           <option value="left">A la izquierda</option>
           <option value="right">A la derecha</option>
+          <option value="static">Estático (mirando a la cámara)</option>
         </select>
       </div>
     </div>
@@ -497,7 +499,7 @@ function load(){
     if([...$('lang').options].some(o=>o.value===d.lang)) $('lang').value=d.lang;
     $('maxChars').value=d.max||'220'; $('script').value=d.script||'';
     $('prodName').value=d.prod||''; $('keepEnv').checked=d.env!==false;
-    $('guests').value=d.guests||'2'; $('guestSide').value=d.side||'both'; $('silentScenes').value=d.scenes||'3';
+    $('guests').value=d.guests||'2'; setTimeout(syncGuestSide,0); $('guestSide').value=d.side||'both'; $('silentScenes').value=d.scenes||'3';
   }catch(e){}
 }
 
@@ -519,5 +521,6 @@ $('newProj').addEventListener('click',newProject);
 load(); refreshFormat(); updateCounter(); loadImgs(); loadResult();
 checkAccess();
 </script>
+<script>function syncGuestSide(){var z=document.getElementById('guests').value==='0',e=document.getElementById('guestSide');e.disabled=z;e.style.opacity=z?.45:1;}document.getElementById('guests').addEventListener('change',syncGuestSide);syncGuestSide();</script>
 </body>
 </html>
